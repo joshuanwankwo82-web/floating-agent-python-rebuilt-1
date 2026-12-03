@@ -1,0 +1,29 @@
+# Optional voice packages. Friday runs without any of them: speech falls back
+# to the built-in OS voice, and voice input to the online recognizer.
+# Install them one at a time so one failure doesn't block the others:
+#   Windows (PowerShell):
+#     Get-Content requirements-voice.txt | Where-Object { $_ -and $_ -notmatch '^#' } | ForEach-Object { python -m pip install $_ }
+#   macOS/Linux:
+#     grep -v '^#' requirements-voice.txt | xargs -n1 python3 -m pip install
+# (RUN_FRIDAY.bat / RUN_FRIDAY.sh already do this for you.)
+#
+# NOTE: the version guards below mirror requirements.txt. piper-tts and
+# faster-whisper need ONNX Runtime / ctranslate2, which have no build for
+# Python 3.15+ yet -- on 3.15 the Kokoro/sherpa-onnx stack is used instead
+# (see setup_kokoro_voice.py). Installing without the guards would try to
+# build ONNX wheels from source and fail.
+#
+# Built-in OS voice (Windows SAPI5) -- the fallback speech engine.
+pyttsx3>=2.90
+# Microphone input.
+SpeechRecognition>=3.10.0
+PyAudio>=0.2.14; python_version < "3.13"
+PyAudioWPatch>=0.2.12.7; python_version >= "3.13"
+# Friday's neural voice: Kokoro on Python <= 3.14, sherpa-onnx on 3.15+.
+kokoro-onnx>=0.6.1; python_version < "3.14"
+sherpa-onnx>=2.0.3; python_version >= "3.15"
+espeakng-loader>=0.2.4; python_version >= "3.15"
+phonemizer>=3.4.0; python_version >= "3.15"
+# Alternate offline neural voice and offline speech-to-text (ONNX-based).
+piper-tts>=1.8.0; python_version < "3.15"
+faster-whisper>=1.0.0; python_version < "3.15"

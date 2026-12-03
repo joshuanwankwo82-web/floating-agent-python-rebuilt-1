@@ -1,0 +1,150 @@
+/* ==========================================================================
+   soft-ui.css — Neumorphism (soft UI) tokens, surfaces, and safety rails
+   --------------------------------------------------------------------------
+   The recipe (verified against neumorphism.io + CSS-Tricks, 2026-12):
+     1. Element + stage share ONE background color (never pure white/black)
+     2. Dual box-shadow: light toward the light source (top-left),
+        darkened bg color away from it (bottom-right), blur ≈ 2x offset
+     3. Pressed = same two shadows with `inset`, shorter offsets
+     4. Soft corners 12–24px; light source consistent everywhere
+
+   THE STRUCTURAL WARNING: the element boundary is shadow-only, and WCAG
+   2.2 SC 1.4.11 explicitly treats a 3D drop-shadow as "subsumed into the
+   color closest in brightness" — shadows CANNOT be the compliant boundary
+   of a control. Interactive elements therefore ship with a boundary
+   (--boundary) + accent state + focus ring, or they fail audit.
+   No @supports gate needed: box-shadow renders everywhere.
+   ========================================================================== */
+
+/* --- 1. Tokens: anchor shadows to the stage color, never pure white/black --
+   All accent/boundary colors are WCAG-computed (see SKILL.md contrast table):
+   --soft-border vs stage = 3.19:1 (passes SC 1.4.11's 3:1 boundary rule);
+   white text on --soft-accent fill = 6.06:1 (passes SC 1.4.3's 4.5:1).
+   Community-favorite values that FAIL: #a3b1c6 shadow 1.72:1,
+   neumorphism.io default #bebebe 1.41:1, #9aa3b0 border 2.01:1.           */
+:root {
+  --soft-stage: #e0e5ec;              /* page + element share this exactly   */
+  --soft-light: #ffffff;              /* highlight shadow (toward light)     */
+  --soft-dark: #a3b1c6;               /* shadow = stage darkened ~15%        */
+  --soft-dist: 8px;                   /* shadow offset                       */
+  --soft-blur: 16px;                  /* ≈ 2x offset                         */
+  --soft-dist-in: 5px;                /* pressed offsets are shorter         */
+  --soft-blur-in: 10px;
+  --soft-radius: 16px;                /* 12–24px; glass-sharp is wrong here  */
+  --soft-text: #2d3436;               /* 10.02:1 on stage — AAA ink          */
+  --soft-accent: #3553e0;             /* active fill: 6.06:1 w/ white text   */
+  --soft-accent-bright: #3553e0;      /* focus ring: 4.79:1 vs stage (≥3:1)  */
+  --soft-border: #767f8e;             /* compliant boundary: 3.19:1 vs stage */
+}
+
+[data-theme="dark"] {
+  /* Dark mode is a RETUNE, not an inversion: shadows hug an off-black. */
+  --soft-stage: #2d3239;
+  --soft-light: #3b424c;              /* highlight barely lighter than stage */
+  --soft-dark: #23272d;               /* shadow barely darker than stage     */
+  --soft-text: #e8eaf0;               /* 10.73:1 on dark stage               */
+  --soft-accent: #3d5cf0;             /* fill: 5.27:1 w/ white text          */
+  --soft-accent-bright: #5b78ff;      /* ring: 3.43:1 vs dark stage (≥3:1)   */
+  --soft-border: #8d95a1;             /* boundary: 4.27:1 vs dark stage      */
+}
+
+/* --- 2. Base surface: molded from the stage ------------------------------- */
+.soft-ui {
+  background: var(--soft-stage);      /* identical to the stage — required  */
+  color: var(--soft-text);
+  border-radius: var(--soft-radius);
+  border: 0;                          /* depth comes from shadows, not lines */
+  transition: box-shadow 140ms ease, color 140ms ease, background-color 140ms ease;
+}
+
+/* --- 3. Extrusion variants ------------------------------------------------- */
+/* Raised (default): light up-left, dark down-right */
+.soft-ui--raised {
+  box-shadow:
+    calc(-1 * var(--soft-dist)) calc(-1 * var(--soft-dist)) var(--soft-blur) var(--soft-light),
+    var(--soft-dist) var(--soft-dist) var(--soft-blur) var(--soft-dark);
+}
+
+/* Flat: same pair, tiny distance — for chips, badges, dividers */
+.soft-ui--flat {
+  box-shadow:
+    calc(-1 * var(--soft-dist-in)) calc(-1 * var(--soft-dist-in)) var(--soft-blur-in) var(--soft-light),
+    var(--soft-dist-in) var(--soft-dist-in) var(--soft-blur-in) var(--soft-dark);
+}
+
+/* Convex (bulges): surface gradient light→dark along the light direction */
+.soft-ui--convex {
+  background: linear-gradient(145deg, #f2f5f9, #d4dbe4);
+  box-shadow:
+    calc(-1 * var(--soft-dist)) calc(-1 * var(--soft-dist)) var(--soft-blur) var(--soft-light),
+    var(--soft-dist) var(--soft-dist) var(--soft-blur) var(--soft-dark);
+}
+
+/* Concave (dished): gradient reversed */
+.soft-ui--concave {
+  background: linear-gradient(145deg, #d4dbe4, #f2f5f9);
+  box-shadow:
+    calc(-1 * var(--soft-dist)) calc(-1 * var(--soft-dist)) var(--soft-blur) var(--soft-light),
+    var(--soft-dist) var(--soft-dist) var(--soft-blur) var(--soft-dark);
+}
+[data-theme="dark"] .soft-ui--convex { background: linear-gradient(145deg, #333941, #262b32); }
+[data-theme="dark"] .soft-ui--concave { background: linear-gradient(145deg, #262b32, #333941); }
+
+/* --- 4. Pressed / inset state ----------------------------------------------
+   Wells, inputs, and :active. The swap must be instant on :active — a slow
+   transition reads as lag, not press. Shadow swap ALONE is not a perceivable
+   state change (fails WCAG 1.4.11 state requirement): pair with accent.    */
+.soft-ui--pressed,
+.soft-ui--raised:active,
+.soft-ui--flat:active {
+  box-shadow:
+    inset var(--soft-dist-in) var(--soft-dist-in) var(--soft-blur-in) var(--soft-dark),
+    inset calc(-1 * var(--soft-dist-in)) calc(-1 * var(--soft-dist-in)) var(--soft-blur-in) var(--soft-light);
+}
+
+/* --- 5. THE ACCESSIBILITY LAYER (non-negotiable for controls) -------------- */
+/* Boundary: 1px compliant border restores the WCAG 1.4.11 edge that
+   shadows legally cannot provide. Visually it reads as subtle definition. */
+.soft-ui--boundary { border: 1px solid var(--soft-border); }
+
+/* Active/accent state: color+icon change, never shadow-only. */
+.soft-ui--active {
+  background: var(--soft-accent);
+  color: #ffffff;
+  box-shadow:
+    calc(-1 * var(--soft-dist-in)) calc(-1 * var(--soft-dist-in)) var(--soft-blur-in) var(--soft-light),
+    var(--soft-dist-in) var(--soft-dist-in) var(--soft-blur-in) var(--soft-dark);
+}
+
+/* Focus ring: accent-bright outline OUTSIDE the shadow field (offset ≥ 3px).
+   Uses --soft-accent-bright because ring needs ≥3:1 vs stage, which the
+   deep fill accent does NOT provide in dark mode. */
+.soft-ui:focus-visible {
+  outline: 3px solid var(--soft-accent-bright);
+  outline-offset: 4px;
+}
+
+/* --- 6. Escape hatches ------------------------------------------------------ */
+/* High-contrast preference: drop the soft look for hard edges. */
+@media (prefers-contrast: more) {
+  .soft-ui--raised,
+  .soft-ui--flat,
+  .soft-ui--convex,
+  .soft-ui--concave { box-shadow: none; }
+  .soft-ui--raised, .soft-ui--flat,
+  .soft-ui--convex, .soft-ui--concave,
+  .soft-ui--pressed  { border: 1px solid var(--soft-text); }
+}
+
+/* Forced colors (Windows High Contrast): box-shadows are stripped — keep
+   semantics with system colors. */
+@media (forced-colors: active) {
+  .soft-ui { background: Canvas; border: 1px solid CanvasText; box-shadow: none; }
+  .soft-ui:focus-visible { outline: 3px solid Highlight; }
+}
+
+/* Motion preference: press swap stays instant (state change), but the
+   hover/entrance transitions go. */
+@media (prefers-reduced-motion: reduce) {
+  .soft-ui { transition: none; }
+}

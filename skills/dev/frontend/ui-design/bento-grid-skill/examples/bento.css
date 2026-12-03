@@ -1,0 +1,180 @@
+/* ==========================================================================
+   bento.css — Bento Grid: compartmentalized feature layout (CSS Grid)
+   --------------------------------------------------------------------------
+   The five qualifying properties (Setproduct definition, verified 2026-12):
+     1. Uneven cell sizes on ONE grid (>= 2 distinct footprints)
+     2. One gap + radius system shared by every cell
+     3. All heights snap to a shared row unit (grid-auto-rows)
+     4. Size encodes importance (the hero proof lives in the biggest tile)
+     5. A closed, fixed set of cells (infinite append = feed, not bento)
+
+   THE ACCESSIBILITY LAW (spec-normative, MDN-verified):
+   "Authors must use order and the grid-placement properties only for
+   visual, not logical, reordering of content." Grid placement is visual-
+   only; screen readers and Tab follow DOM order (WCAG 1.3.2 / 2.4.3,
+   technique C27). Therefore: author HTML in mobile reading order; the
+   desktop areas map may rearrange visually; NEVER grid-auto-flow: dense
+   with interactive cells.
+   ========================================================================== */
+
+/* --- 1. Tokens: the numbers that keep tiles reading as one object ---------
+   Contrast, measured (SKILL.md table): ink 15.46:1 / muted 4.66:1 on light
+   tiles; 16.61:1 / 7.03:1 on dark; scrim 0.55 = 4.74:1 over WHITE media
+   (worst case). Gap-radius formula: gap within [radius/2, radius].       */
+:root {
+  --bento-gap: 16px;                  /* 24px radius -> gap 12-20px (formula) */
+  --bento-radius: 24px;               /* ONE radius token on every cell       */
+  --bento-pad: 24px;                  /* ~= gap, so inner spacing never fights */
+  --bento-row: 160px;                 /* shared row unit (multiple of 8px)    */
+  --bento-cols: 4;                    /* 4-unit grid = 1 unit of 3 page cols  */
+  --bento-tile: #f5f5f7;              /* light tile (Apple-style)             */
+  --bento-page: #ffffff;
+  --bento-ink: #1d1d1f;               /* 15.46:1 on tile                      */
+  --bento-muted: #6e6e73;             /* 4.66:1 on tile — AA body             */
+  --bento-border: rgb(0 0 0 / 0.08);
+  --bento-ring: #1d1d1f;              /* ink ring: 15.46:1 on light tiles     */
+  --bento-scrim: rgb(0 0 0 / 0.55);   /* 4.74:1 over white media (worst case) */
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bento-tile: #161617;
+    --bento-page: #000000;
+    --bento-ink: #f5f5f7;             /* 16.61:1 on dark tile               */
+    --bento-muted: #a1a1a6;           /* 7.03:1 on dark tile                */
+    --bento-border: rgb(255 255 255 / 0.08);
+    --bento-ring: #f5f5f7;
+    --bento-scrim: rgb(0 0 0 / 0.55);
+  }
+}
+
+/* --- 2. Container: one grid, one gap, one row unit ------------------------ */
+.bento {
+  display: grid;
+  grid-template-columns: repeat(var(--bento-cols), minmax(0, 1fr));
+  grid-auto-rows: var(--bento-row);   /* shared row height — content never drives it */
+  gap: var(--bento-gap);
+  max-width: 1120px;
+  margin-inline: auto;
+}
+
+/* --- 3. Cells: footprint family = 1x1, 2x1, 1x2, 2x2 -----------------------
+   Ratio families stay at 1:1, 2:1, 1:2 (+ 4:1 banner). Exactly ONE 2x2
+   hero per section. Footprints use SPANS (not line numbers, not dense)  */
+.bento__cell {
+  grid-column: span 1;
+  grid-row: span 1;
+  position: relative;
+  overflow: hidden;                   /* media + sheen clip to the radius     */
+  border-radius: var(--bento-radius);
+  padding: var(--bento-pad);
+  background: var(--bento-tile);
+  border: 1px solid var(--bento-border);
+  color: var(--bento-ink);
+  /* inner radius rule: outer - padding, floor 4px (24 - 24 -> 4px)       */
+}
+.bento__cell--hero  { grid-column: span 2; grid-row: span 2; }
+.bento__cell--wide  { grid-column: span 2; }
+.bento__cell--tall  { grid-row: span 2; }
+.bento__cell--banner{ grid-column: span 4; }
+
+.bento__title { font-size: 1.25rem; font-weight: 700; letter-spacing: -0.01em; margin: 0 0 0.4rem; }
+.bento__meta  { font-size: 0.9rem; color: var(--bento-muted); line-height: 1.5; margin: 0; }
+/* 1x1 cells hold ONE message: number or short label — no paragraphs     */
+.bento__stat  { font-size: 2.4rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1; }
+
+/* --- 4. Named-areas map (optional composition mode) ------------------------
+   The map is an ASCII picture of the layout; cells claim names. Reorder
+   VISUALLY here only — DOM stays in reading order (spec: non-conforming
+   to use placement for logical reordering).                            */
+.bento--named {
+  grid-template-areas:
+    "hero  hero  stat1 stat2"
+    "hero  hero  media media"
+    "quote quote media media";
+}
+.bento__cell--hero  { grid-area: hero; }
+.bento__cell--stat1 { grid-area: stat1; }
+.bento__cell--stat2 { grid-area: stat2; }
+.bento__cell--media { grid-area: media; }
+.bento__cell--quote { grid-area: quote; }
+
+/* NOTE: `.bento__cell--media` intentionally carries BOTH a grid-area (named
+   mode) and the full-bleed media treatment below. Remove the map on mobile
+   and spans/auto take over — see responsive block.                       */
+
+/* --- 5. Media cell: full-bleed + measured scrim ----------------------------
+   Every text-over-media cell gets its own contrast check; this scrim is
+   computed against WHITE media (worst case): 0.55 alpha = 4.74:1 AA.    */
+.bento__cell--media { padding: 0; }
+.bento__media {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+  object-fit: cover;
+}
+.bento__media-fallback {             /* gradient stand-in when no image yet  */
+  position: absolute; inset: 0;
+  background:
+    radial-gradient(24rem 16rem at 80% 15%, rgb(0 113 227 / 0.55), transparent 60%),
+    linear-gradient(150deg, #2c2c2e, #1d1d1f);
+}
+.bento__caption {
+  position: absolute; inset: auto 0 0 0;
+  padding: calc(var(--bento-pad) * 0.75) var(--bento-pad);
+  color: #ffffff;
+  background: linear-gradient(180deg, transparent, var(--bento-scrim) 55%);
+  font-weight: 600;
+}
+
+/* --- 6. Interaction + focus -----------------------------------------------
+   Motion is hover-only, small, and removable. Focus ring is per-theme
+   ink token; NEVER rely on cell position for tab logic.                */
+.bento__cell--link { transition: transform 200ms ease, box-shadow 200ms ease; }
+.bento__cell--link:hover { transform: scale(1.02); box-shadow: 0 8px 30px rgb(0 0 0 / 0.12); }
+.bento__cell :is(a, button):focus-visible,
+.bento__cell--link:focus-visible {
+  outline: 3px solid var(--bento-ring);
+  outline-offset: 3px;
+}
+
+/* --- 7. Escape hatches ----------------------------------------------------- */
+@media (prefers-contrast: more) {
+  .bento__cell { border: 1px solid var(--bento-ink); }
+  .bento__caption { background: rgb(0 0 0 / 0.85); }
+}
+
+@media (forced-colors: active) {
+  .bento__cell { background: Canvas; border: 1px solid CanvasText; }
+  .bento__media-fallback { display: none; }
+  .bento__caption { background: rgb(0 0 0 / 0.85); forced-color-adjust: none; }
+  .bento__cell :is(a, button):focus-visible { outline: 3px solid Highlight; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bento__cell--link { transition: none; }
+  .bento__cell--link:hover { transform: none; }
+}
+
+/* --- 8. Responsive: one re-drawn map per breakpoint ------------------------
+   Tablet: 2 columns, map re-declared (cells follow names automatically).
+   Mobile: single column in DOM/reading order — spans reset, map off,
+   fixed rows relax to auto (fixed rows + overflow hidden clip content). */
+@media (max-width: 1024px) {
+  .bento { --bento-cols: 2; }
+  .bento--named {
+    grid-template-areas:
+      "hero  hero"
+      "hero  hero"
+      "stat1 stat2"
+      "media media"
+      "media media"
+      "quote quote";
+  }
+}
+
+@media (max-width: 640px) {
+  .bento { --bento-cols: 1; grid-auto-rows: auto; }
+  .bento--named { grid-template-areas: none; }
+  .bento__cell { grid-area: auto; grid-column: span 1; grid-row: span 1; }
+  .bento__cell--media { min-height: 220px; }  /* keep media cells tall enough */
+}

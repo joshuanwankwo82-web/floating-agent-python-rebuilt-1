@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Glassmorphism — Reference Demo</title>
+<style>
+  /* ===== Demo background: vivid, controlled, STATIC (not busy) ========= */
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    min-height: 100vh;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    color: #fff;
+    background: linear-gradient(135deg, #5b2ff7 0%, #b534f1 40%, #f107a3 70%, #ff7a59 100%);
+    position: relative;
+    overflow-x: hidden;
+  }
+  /* Two soft "light blobs" behind the glass. Decorative → aria-hidden. */
+  .blob {
+    position: fixed; border-radius: 50%; filter: blur(70px);
+    opacity: 0.55; pointer-events: none;
+  }
+  .blob--one { width: 420px; height: 420px; background: #4de3ff; top: -120px; left: -100px; }
+  .blob--two { width: 360px; height: 360px; background: #ffd24d; bottom: -140px; right: -80px; }
+
+  /* ===== Glass recipe (identical rules to examples/glass.css) ========= */
+  .glass {
+    /* Fallback FIRST: near-opaque, readable in any browser. */
+    background: rgb(255 255 255 / 0.92);
+    color: #10121a;
+    border: 1px solid rgb(255 255 255 / 0.25);
+    border-radius: 16px;
+    box-shadow: 0 8px 32px rgb(0 0 0 / 0.12), inset 0 1px 0 rgb(255 255 255 / 0.4);
+  }
+  /* Then enhance where backdrop-filter exists. */
+  @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .glass {
+      background: rgb(255 255 255 / 0.14);
+      -webkit-backdrop-filter: blur(14px) saturate(160%);
+      backdrop-filter: blur(14px) saturate(160%);
+    }
+  }
+
+  /* ===== Floating navbar (glass belongs on transient/functional layers) = */
+  .navbar {
+    position: sticky; top: 12px; z-index: 10;
+    display: flex; align-items: center; gap: 1.5rem;
+    max-width: 720px; margin: 12px auto; padding: 0.85rem 1.4rem;
+  }
+  .navbar a { color: inherit; text-decoration: none; font-weight: 600; }
+  .navbar a:focus-visible { outline: 3px solid rgb(59 130 246 / 0.9); outline-offset: 2px; border-radius: 6px; }
+
+  /* ===== Content card =================================================== */
+  .card { position: relative; max-width: 560px; margin: 3rem auto; padding: 2rem; }
+  .card h1 { font-size: 1.6rem; margin-bottom: 0.6rem; }
+  .card p  { line-height: 1.6; font-weight: 500; }
+  .card .btn {
+    margin-top: 1.2rem; padding: 0.7rem 1.4rem; border: 0; border-radius: 12px;
+    font-weight: 700; font-size: 1rem; cursor: pointer; color: #10121a;
+    background: rgb(255 255 255 / 0.85);
+  }
+  .card .btn:focus-visible { outline: 3px solid rgb(59 130 246 / 0.9); outline-offset: 2px; }
+
+  /* ===== Modal: dialog::backdrop is a glassmorphism sweet spot ========== */
+  dialog.glass { max-width: 420px; padding: 1.8rem; border: 1px solid rgb(255 255 255 / 0.25); }
+  dialog.glass::backdrop {
+    background: rgb(0 0 0 / 0.35);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+  }
+
+  /* ===== Accessibility escape hatches =================================== */
+  @media (prefers-reduced-transparency: reduce) {
+    .glass { background: rgb(255 255 255 / 1); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .blob { display: none; } /* blobs are static anyway; omit any animation */
+  }
+
+  @media (max-width: 480px) {
+    .navbar { gap: 0.9rem; padding: 0.7rem 1rem; }
+    .card   { margin: 1.5rem 1rem; padding: 1.4rem; }
+  }
+</style>
+</head>
+<body>
+  <div class="blob blob--one" aria-hidden="true"></div>
+  <div class="blob blob--two" aria-hidden="true"></div>
+
+  <nav class="navbar glass" aria-label="Primary">
+    <strong>GlassCo</strong>
+    <a href="#">Product</a>
+    <a href="#">Pricing</a>
+    <a href="#">Docs</a>
+    <button class="btn" id="openModal" style="margin-left:auto;padding:0.5rem 1rem;border:0;border-radius:10px;font-weight:700;cursor:pointer;">Sign in</button>
+  </nav>
+
+  <main>
+    <section class="card glass">
+      <h1>Frosted glass, done properly</h1>
+      <p>
+        This pane is translucent with a blurred backdrop, a 1&nbsp;px hairline border,
+        and a soft shadow. Text is bold enough to stay readable over the worst-case
+        background — not just the mockup.
+      </p>
+      <button class="btn" id="openModal2">Open glass modal</button>
+    </section>
+  </main>
+
+  <dialog class="glass" id="modal">
+    <h2 style="margin-bottom:0.5rem;">Glass modal</h2>
+    <p style="line-height:1.55;">
+      Modals, command palettes, and menus are ideal glass surfaces: they are
+      transient, float above dimmed content, and stay short.
+    </p>
+    <button class="btn" id="closeModal" style="margin-top:1rem;">Close</button>
+  </dialog>
+
+  <script>
+    const modal = document.getElementById('modal');
+    document.getElementById('openModal').addEventListener('click', () => modal.showModal());
+    document.getElementById('openModal2').addEventListener('click', () => modal.showModal());
+    document.getElementById('closeModal').addEventListener('click', () => modal.close());
+  </script>
+</body>
+</html>

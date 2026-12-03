@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Ledger — magazine grid skill demo</title>
+<style>
+  /* Condensed port of magazine-grid.css — self-contained, no network. */
+  :root {
+    --mag-paper: #fbfaf7; --mag-ink: #1a1815; --mag-muted: #57534e;
+    --mag-caption: #45403a; --mag-accent: #b42318;
+    --mag-rule: rgba(26,24,21,0.18);
+    --mag-measure: 66ch; --mag-gap: clamp(1rem, 2vw, 1.5rem);
+    --mag-serif: Georgia, 'Iowan Old Style', 'Times New Roman', serif;
+    --mag-sans: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --mag-paper: #161310; --mag-ink: #ece7e0; --mag-muted: #a8a29e;
+      --mag-caption: #b3aca2; --mag-accent: #f87171;
+      --mag-rule: rgba(236,231,224,0.22);
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--mag-paper); color: var(--mag-ink);
+    font-family: var(--mag-serif); line-height: 1.65; }
+  .mag-masthead { max-width: 1280px; margin: 0 auto; padding: 28px 24px 14px;
+    border-bottom: 4px solid var(--mag-ink); }
+  .mag-masthead__row { display: flex; flex-wrap: wrap; align-items: flex-end;
+    justify-content: space-between; gap: 8px; }
+  .mag-masthead__name { font-size: clamp(2.6rem, 6vw, 4.4rem); font-weight: 900;
+    letter-spacing: -0.035em; line-height: 1; margin: 0; }
+  .mag-masthead__issue { font-family: var(--mag-sans); font-size: 0.8rem;
+    color: var(--mag-caption); text-align: right; letter-spacing: 0.06em; }
+  .mag-nav { font-family: var(--mag-sans); display: flex; flex-wrap: wrap;
+    gap: 4px 22px; padding: 10px 0 0; font-size: 0.85rem; text-transform: uppercase;
+    letter-spacing: 0.12em; }
+  .mag-nav a { color: var(--mag-ink); text-decoration: none; padding: 3px 0; }
+  .mag-nav a:hover { color: var(--mag-accent); }
+  .mag-front { max-width: 1280px; margin: 0 auto; padding: 26px 24px 60px;
+    display: grid; grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: clamp(1.25rem, 2.5vw, 2rem) var(--mag-gap);
+    grid-template-areas:
+      "lead  lead  lead  lead  lead  lead  lead  lead  picks picks picks picks"
+      "lead  lead  lead  lead  lead  lead  lead  lead  picks picks picks picks"
+      "quote quote quote quote s1    s1    s1    s1    picks picks picks picks"
+      "band  band  band  band  band  band  band  band  band  band  band  band"; }
+  .mag-lead { grid-area: lead; } .mag-quote { grid-area: quote; }
+  .mag-s1 { grid-area: s1; } .mag-s2 { grid-area: s2; }
+  .mag-band { grid-area: band; } .mag-picks { grid-area: picks; }
+  @media (max-width: 60rem) {
+    .mag-front { grid-template-columns: repeat(6, minmax(0, 1fr));
+      grid-template-areas:
+        "lead  lead  lead  lead  lead  lead"
+        "quote quote quote quote quote quote"
+        "s1    s1    s1    s1    s1    s1"
+        "s2    s2    s2    s2    s2    s2"
+        "band  band  band  band  band  band"
+        "picks picks picks picks picks picks"; }
+    .mag-rail { position: static; }
+    .mag-rail ol { display: grid; grid-auto-flow: column;
+      grid-auto-columns: min(72vw, 17rem); overflow-x: auto;
+      scroll-snap-type: x mandatory; gap: 0 1rem; scrollbar-width: thin; }
+    .mag-rail li { scroll-snap-align: start; border-bottom: 0;
+      border-inline-start: 1px solid var(--mag-rule); padding-inline-start: 1rem; }
+  }
+  .mag-kicker { font-family: var(--mag-sans); font-size: 0.72rem; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.18em; color: var(--mag-accent);
+    margin: 0 0 10px; }
+  .mag-headline { font-weight: 800; letter-spacing: -0.02em; line-height: 1.08;
+    margin: 0 0 12px; }
+  .mag-lead .mag-headline { font-size: clamp(2rem, 4.2vw, 3.3rem); }
+  .mag-story-h { font-size: clamp(1.35rem, 2vw, 1.7rem); line-height: 1.15; }
+  .mag-deck { font-size: 1.22rem; line-height: 1.5; color: var(--mag-muted);
+    max-width: var(--mag-measure); margin: 0 0 14px; }
+  .mag-byline { font-family: var(--mag-sans); font-size: 0.78rem;
+    text-transform: uppercase; letter-spacing: 0.1em; color: var(--mag-caption);
+    margin: 0 0 16px; padding-bottom: 12px; border-bottom: 1px solid var(--mag-rule); }
+  .mag-byline b { color: var(--mag-ink); font-weight: 600; }
+  .mag-body-text { max-width: var(--mag-measure); font-size: 1.02rem; margin: 0 0 1.1em; }
+  .mag-dropcap::first-letter { float: left; font-size: 3.3em; line-height: 0.82;
+    font-weight: 700; padding: 0.04em 0.09em 0 0; color: var(--mag-ink); }
+  .mag-pullquote { margin: 0; padding: 18px 0 14px;
+    border-top: 3px solid var(--mag-ink); border-bottom: 1px solid var(--mag-rule); }
+  .mag-pullquote blockquote { margin: 0; font-size: 1.7rem; line-height: 1.3;
+    font-weight: 700; letter-spacing: -0.01em; }
+  .mag-pullquote figcaption { font-family: var(--mag-sans); font-size: 0.78rem;
+    color: var(--mag-caption); margin-top: 10px; }
+  .mag-fig { margin: 0 0 18px; }
+  .mag-art { border-radius: 6px; min-height: 220px;
+    background:
+      radial-gradient(120% 90% at 30% 10%, rgba(180,35,24,0.55), transparent 55%),
+      linear-gradient(160deg, #312e81 0%, #be185d 55%, #fb923c 100%); }
+  .mag-figcap { background: rgba(251,250,247,0.90); color: var(--mag-ink);
+    font-family: var(--mag-sans); font-size: 0.8rem; line-height: 1.45;
+    padding: 8px 12px; margin: -28px 10px 0; position: relative;
+    border-left: 3px solid var(--mag-accent); }
+  @media (prefers-color-scheme: dark) {
+    .mag-figcap { background: rgba(22,19,16,0.90); }
+  }
+  .mag-rail { position: sticky; top: 24px; align-self: start; font-family: var(--mag-sans); }
+  .mag-rail__title { font-size: 0.8rem; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.16em; margin: 0 0 10px; padding-bottom: 8px;
+    border-bottom: 2px solid var(--mag-ink); }
+  .mag-rail ol { list-style: none; margin: 0; padding: 0; }
+  .mag-rail li { padding: 12px 0; border-bottom: 1px solid var(--mag-rule); }
+  .mag-rail li a { color: var(--mag-ink); text-decoration: none; font-weight: 600; }
+  .mag-rail li a:hover { color: var(--mag-accent); }
+  .mag-rail__n { color: var(--mag-accent); font-weight: 700; margin-right: 8px; }
+  .mag-band-note { font-family: var(--mag-sans); font-size: 0.75rem;
+    color: var(--mag-caption); margin: 0 0 10px; }
+  .mag-band { display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px var(--mag-gap); }
+  .mag-band .mag-story { display: grid;
+    grid-template-rows: auto auto 1fr auto; padding-top: 14px;
+    border-top: 2px solid var(--mag-ink); }
+  @supports (grid-template-rows: subgrid) {
+    .mag-band { grid-template-rows: repeat(4, auto); }
+    .mag-band .mag-story { grid-row: span 4; grid-template-rows: subgrid; }
+  }
+  @media (max-width: 60rem) { .mag-band { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 40rem) { .mag-band { grid-template-columns: 1fr; } }
+  .mag-body :is(a, button):focus-visible { outline: 3px solid var(--mag-accent);
+    outline-offset: 2px; }
+  .mag-colophon { max-width: 1280px; margin: 0 auto; padding: 20px 24px 40px;
+    border-top: 4px solid var(--mag-ink); font-family: var(--mag-sans);
+    font-size: 0.8rem; color: var(--mag-caption); display: flex; flex-wrap: wrap;
+    gap: 8px 24px; justify-content: space-between; }
+  @media print {
+    .mag-front { display: block; }
+    .mag-rail, .mag-nav { display: none; }
+    body { background: #fff; color: #000; }
+    .mag-figcap { background: #fff; margin-top: 4px; }
+  }
+</style>
+</head>
+<body class="mag-body">
+
+  <header class="mag-masthead">
+    <div class="mag-masthead__row">
+      <h1 class="mag-masthead__name">The Ledger</h1>
+      <p class="mag-masthead__issue">Tue 01 Dec 2026 · Issue 214 · skill #16<br>
+        Magazine / Editorial Grid</p>
+    </div>
+    <nav class="mag-nav" aria-label="Sections">
+      <a href="#lead">Front</a><a href="#">Cities</a><a href="#">Design</a>
+      <a href="#">Technology</a><a href="#">Long Reads</a><a href="#">Archive</a>
+    </nav>
+  </header>
+
+  <!-- DOM ORDER = READING ORDER: lead → quote → s1 → s2 → band → picks -->
+  <main class="mag-front" data-magazine-front>
+
+    <article class="mag-lead mag-story" data-mag-area="lead" id="lead">
+      <p class="mag-kicker">The Long Read</p>
+      <h2 class="mag-headline">The city that decided to stop building upwards</h2>
+      <p class="mag-deck">Fourteen years after the tower moratorium, planners are
+        quietly proving that density and height were never the same argument.</p>
+      <p class="mag-byline">By <b>Marta Kollár</b> · Photography <b>R. Osei</b> · 18 min read</p>
+      <figure class="mag-fig">
+        <div class="mag-art" aria-hidden="true"></div>
+        <figcaption class="mag-figcap">Rotterdam's riverfront at dusk, where the
+          2012 moratorium line still traces the skyline. Photo: R. Osei.</figcaption>
+      </figure>
+      <p class="mag-body-text mag-dropcap">The first thing you notice is what is
+        missing. Where other river cities grew sky, Rotterdam grew rooms —
+        courtyards, workshops, roof gardens stacked two storeys deep.</p>
+      <p class="mag-body-text">The moratorium was meant to be a pause. Instead it
+        became a method, and the method is now exported to planning schools on
+        three continents.</p>
+    </article>
+
+    <figure class="mag-quote mag-pullquote" data-mag-area="quote">
+      <blockquote><p>"Density and height were never the same argument."</p></blockquote>
+      <figcaption>— Marta Kollár, from the lead essay</figcaption>
+    </figure>
+
+    <article class="mag-s1 mag-story" data-mag-area="s1">
+      <p class="mag-kicker">Cities</p>
+      <h3 class="mag-headline mag-story-h">The bus timetable is the new zoning map</h3>
+      <p class="mag-deck">Frequency, not height, is deciding where the city grows next.</p>
+      <p class="mag-byline">By <b>D. Whitfield</b> · 6 min read</p>
+    </article>
+
+    <article class="mag-s2 mag-story" data-mag-area="s2">
+      <p class="mag-kicker">Design</p>
+      <h3 class="mag-headline mag-story-h">Compound grids, from Gerstner's Capital to your browser</h3>
+      <p class="mag-deck">Subgrid finally makes the 1962 magazine trick a one-liner.</p>
+      <p class="mag-byline">By <b>A. Ferreira</b> · 5 min read</p>
+    </article>
+
+    <section class="mag-band" aria-label="More stories">
+      <p class="mag-band-note" style="grid-column: 1 / -1">Four-up band — rows align
+        to the pixel via subgrid.</p>
+      <article class="mag-story" data-mag-area="p1">
+        <p class="mag-kicker">Technology</p>
+        <h3 class="mag-headline mag-story-h">The quiet return of the printed zine</h3>
+        <p class="mag-deck">Small runs, big margins of taste.</p>
+        <p class="mag-byline">3 min</p>
+      </article>
+      <article class="mag-story" data-mag-area="p2">
+        <p class="mag-kicker">Archive</p>
+        <h3 class="mag-headline mag-story-h">Snow Fall, ten years on</h3>
+        <p class="mag-deck">The feature that argued for CSS Grid in newsrooms.</p>
+        <p class="mag-byline">7 min</p>
+      </article>
+      <article class="mag-story" data-mag-area="p3">
+        <p class="mag-kicker">Type</p>
+        <h3 class="mag-headline mag-story-h">Sixty-six characters, always</h3>
+        <p class="mag-deck">The measure law, and the eight editors who broke it.</p>
+        <p class="mag-byline">4 min</p>
+      </article>
+      <article class="mag-story" data-mag-area="p4">
+        <p class="mag-kicker">Field Notes</p>
+        <h3 class="mag-headline mag-story-h">Mastheads we miss</h3>
+        <p class="mag-deck">Four bars, four decades.</p>
+        <p class="mag-byline">2 min</p>
+      </article>
+    </section>
+
+    <nav class="mag-picks mag-rail" data-mag-area="picks" aria-label="Editor's picks">
+      <h2 class="mag-rail__title">Editor's picks</h2>
+      <ol>
+        <li><a href="#lead"><span class="mag-rail__n" aria-hidden="true">1</span>The moratorium method</a></li>
+        <li><a href="#"><span class="mag-rail__n" aria-hidden="true">2</span>What is Code?, revisited</a></li>
+        <li><a href="#"><span class="mag-rail__n" aria-hidden="true">3</span>Gerstner's mobile grid</a></li>
+        <li><a href="#"><span class="mag-rail__n" aria-hidden="true">4</span>Brochure typography</a></li>
+        <li><a href="#"><span class="mag-rail__n" aria-hidden="true">5</span>Letters: Issue 213</a></li>
+      </ol>
+    </nav>
+
+  </main>
+
+  <footer class="mag-colophon">
+    <span>The Ledger — magazine-grid skill demo. Layout is CSS-only:
+      grid-template-areas + subgrid.</span>
+    <span>Print this page — the grid serializes back to a broadsheet.</span>
+  </footer>
+
+<script>
+  /* The driver demonstrates the reading-order guard (the layout needs no JS).
+     Mirrors magazine-grid.js: DOM order must match reading order. */
+  (function () {
+    'use strict';
+    var AREA_ORDER = ['lead', 'quote', 's1', 's2', 'p1', 'p2', 'p3', 'p4', 'picks'];
+    function checkReadingOrder(frontEl) {
+      var order = Array.from(frontEl.querySelectorAll('[data-mag-area]'))
+        .map(function (el) { return el.dataset.magArea; });
+      var problems = [];
+      if (order[0] !== 'lead') {
+        problems.push('"' + order[0] + '" renders before the lead story.');
+      }
+      var lastIdx = -1;
+      order.forEach(function (area) {
+        var idx = AREA_ORDER.indexOf(area);
+        if (idx === -1) problems.push('Unknown area "' + area + '".');
+        else if (idx < lastIdx) problems.push('"' + area + '" inverts reading order.');
+        else lastIdx = idx;
+      });
+      problems.forEach(function (p) { console.warn('[magazine-grid] ' + p); });
+      return problems;
+    }
+    var front = document.querySelector('[data-magazine-front]');
+    var problems = checkReadingOrder(front);
+    console.log('[magazine-grid] reading-order guard: ' +
+      (problems.length === 0 ? 'PASS — DOM order matches the front-page map' : problems.join('; ')));
+  })();
+</script>
+</body>
+</html>

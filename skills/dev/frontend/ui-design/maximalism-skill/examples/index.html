@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Maximalism — Reference Demo (More Is More, Curated)</title>
+<style>
+  /* Inline copy of examples/maximal.css (pattern-only values) so the demo
+     is dependency-free. Same clash tokens, same plates, same 2.2.2 duties. */
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background:
+      radial-gradient(rgb(212 20 90 / 0.10) 1.5px, transparent 1.5px) 0 0 / 22px 22px,
+      repeating-linear-gradient(-45deg, rgb(58 134 255 / 0.06) 0 14px, transparent 14px 34px),
+      #fdf1e3;
+    color: #251235;
+  }
+  .max-wrap { max-width: 1080px; margin-inline: auto; }
+  .page-head { padding: 2.5rem 0 1.8rem; }
+  .page-head h1 {
+    font-family: Georgia, "Times New Roman", serif; font-weight: 900;
+    text-transform: uppercase; letter-spacing: -0.01em; line-height: 0.95;
+    font-size: clamp(2.6rem, 9vw, 5.6rem);
+    text-shadow: 5px 5px 0 rgb(255 190 11 / 0.9), 10px 10px 0 rgb(58 134 255 / 0.55);
+  }
+  .page-head p { font-size: 1.05rem; line-height: 1.65; max-width: 58ch; margin-top: 1.2rem; }
+
+  .max-sticker {
+    display: inline-block;
+    transform: rotate(-6deg);
+    border: 3px solid #251235; border-radius: 999px;
+    background: #ffbe0b; color: #251235;
+    padding: 0.4rem 1.1rem; font-weight: 800;
+    text-transform: uppercase; letter-spacing: 0.06em;
+    box-shadow: 4px 4px 0 #d4145a;
+    transition: transform 150ms ease;
+  }
+  .max-sticker:hover { transform: rotate(3.6deg); }
+
+  /* Marquee: two identical sets, -50% seam, pause = the 2.2.2 law */
+  .max-marquee { margin: 1.8rem 0 2.2rem; }
+  .max-marquee__viewport {
+    overflow: hidden;
+    border-block: 3px solid #251235;
+    mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+  }
+  .max-marquee__track {
+    display: flex; gap: 2.5rem; width: max-content; padding: 0.8rem 0;
+    animation: max-marquee 22s linear infinite;
+  }
+  .max-marquee__set {
+    display: flex; gap: 2.5rem; margin: 0; padding: 0; list-style: none;
+    font-family: Georgia, serif; font-weight: 800;
+    text-transform: uppercase; letter-spacing: 0.04em; white-space: nowrap;
+  }
+  @keyframes max-marquee { to { transform: translateX(-50%); } }
+  .max-marquee__viewport:hover .max-marquee__track,
+  .max-marquee__viewport:focus-within .max-marquee__track,
+  .max-marquee.is-paused .max-marquee__track { animation-play-state: paused; }
+  .max-marquee .max-btn { margin-top: 0.7rem; }
+
+  .max-btn {
+    display: inline-block;
+    border: 3px solid #251235; border-radius: 10px;
+    background: #ffbe0b; color: #251235;
+    font: inherit; font-weight: 800;
+    padding: 0.7rem 1.5rem; min-height: 44px;
+    box-shadow: 6px 6px 0 #ffbe0b;
+    transition: transform 150ms ease, box-shadow 150ms ease;
+  }
+  .max-btn:hover  { transform: translate(2px, 2px); box-shadow: 3px 3px 0 #d4145a; }
+  .max-btn:active { transform: translate(4px, 4px); box-shadow: none; }
+
+  /* Plates: every string on a measured plate */
+  .cards { display: grid; gap: 1.6rem; grid-template-columns: repeat(3, minmax(0, 1fr)); padding-bottom: 3rem; }
+  .max-plate {
+    background: #fdf1e3; color: #251235;
+    border: 3px solid #251235; border-radius: 10px;
+    padding: 1.6rem; box-shadow: 6px 6px 0 #ffbe0b, 12px 12px 0 #3a86ff;
+    transition: transform 150ms ease, box-shadow 150ms ease;
+  }
+  .max-plate:hover  { transform: translate(2px, 2px); box-shadow: 3px 3px 0 #ffbe0b, 6px 6px 0 #3a86ff; }
+  .max-plate:active { transform: translate(4px, 4px); box-shadow: none; }
+  .max-plate--pink   { background: #d4145a; color: #fdf1e3; }
+  .max-plate--yellow { background: #ffbe0b; color: #251235; }
+  .max-plate--blue   { background: #3a86ff; color: #251235; }
+  .max-plate h2 { font-family: Georgia, serif; font-weight: 900; font-size: 1.3rem; text-transform: uppercase; margin: 0 0 0.5rem; }
+  .max-plate p  { line-height: 1.6; font-size: 0.95rem; }
+  .plate-row { display: grid; gap: 1.6rem; grid-template-columns: repeat(3, minmax(0, 1fr)); padding-bottom: 3rem; }
+
+  body :is(a, button):focus-visible {
+    outline: 3px solid #251235; outline-offset: 2px;
+    box-shadow: 0 0 0 6px #fdf1e3;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    body {
+      background:
+        radial-gradient(rgb(255 92 157 / 0.12) 1.5px, transparent 1.5px) 0 0 / 22px 22px,
+        repeating-linear-gradient(-45deg, rgb(111 157 255 / 0.07) 0 14px, transparent 14px 34px),
+        #1a0b2e;
+      color: #fdf1e3;
+    }
+    .max-sticker { border-color: #fdf1e3; box-shadow: 4px 4px 0 #ff5c9d; }
+    .max-marquee__viewport { border-color: #fdf1e3; }
+    .max-btn { border-color: #fdf1e3; box-shadow: 6px 6px 0 #ff5c9d; }
+    .max-btn:hover { box-shadow: 3px 3px 0 #ff5c9d; }
+    .max-plate { background: #241236; color: #fdf1e3; border-color: #fdf1e3;
+                 box-shadow: 6px 6px 0 #ffbe0b, 12px 12px 0 #6f9dff; }
+    .max-plate:hover { box-shadow: 3px 3px 0 #ffbe0b, 6px 6px 0 #6f9dff; }
+    .max-plate--pink   { background: #ff5c9d; color: #1a0b2e; }
+    .max-plate--yellow { background: #ffbe0b; color: #251235; }
+    .max-plate--blue   { background: #6f9dff; color: #251235; } /* ink 6.53:1 — cream would be 2.38:1 */
+    body :is(a, button):focus-visible { outline-color: #fdf1e3; box-shadow: 0 0 0 6px #1a0b2e; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .max-marquee__track { animation: none; flex-wrap: wrap; width: 100%; }
+    .max-marquee__set[aria-hidden="true"] { display: none; }
+    .max-marquee__viewport { mask-image: none; -webkit-mask-image: none; }
+    .max-sticker, .max-btn, .max-plate { transition: none; }
+    .max-sticker:hover, .max-btn:hover, .max-plate:hover { transform: none; }
+    .page-head h1 { text-shadow: none; }
+  }
+  @media (prefers-contrast: more) {
+    body { background: #fdf1e3; }
+    .max-plate, .max-sticker, .max-btn { border-width: 4px; }
+    .page-head h1 { text-shadow: none; }
+  }
+  @media (forced-colors: active) {
+    body { background: Canvas; }
+    .max-plate, .max-sticker, .max-btn {
+      background: Canvas; color: CanvasText;
+      border: 3px solid CanvasText; box-shadow: none;
+    }
+    body :is(a, button):focus-visible { outline: 3px solid Highlight; box-shadow: none; }
+  }
+
+  @media (max-width: 760px) {
+    .cards, .plate-row { grid-template-columns: 1fr; }
+    .max-plate { box-shadow: 6px 6px 0 #ffbe0b; }
+    .max-marquee__track, .max-marquee__set { gap: 1.6rem; }
+  }
+</style>
+</head>
+<body>
+  <div class="max-wrap">
+    <header class="page-head">
+      <span class="max-sticker">More is more</span>
+      <h1 style="margin-top: 1.4rem;">Turn the volume up</h1>
+      <p>
+        A maximalist page: layered pattern field, oversized serif, clash shadows,
+        a ticker that never stops — except when <em>you</em> say so. Decoration
+        clashes on purpose; every word sits on a measured plate.
+      </p>
+    </header>
+
+    <main>
+      <!-- The signature move AND the law: WCAG 2.2.2 (Level A) — moving
+           content > 5s needs a REAL pause control. Hover/focus-within
+           pause too, but the button is the mechanism. -->
+      <section class="max-marquee" aria-label="House words ticker">
+        <div class="max-marquee__viewport">
+          <div class="max-marquee__track" id="track">
+            <ul class="max-marquee__set">
+              <li>Loud</li><li>Layered</li><li>Clashing</li><li>Ornamented</li>
+              <li>Unapologetic</li><li>Curated</li>
+            </ul>
+            <!-- The seam: exact copy, aria-hidden so AT reads the list once. -->
+            <ul class="max-marquee__set" aria-hidden="true">
+              <li>Loud</li><li>Layered</li><li>Clashing</li><li>Ornamented</li>
+              <li>Unapologetic</li><li>Curated</li>
+            </ul>
+          </div>
+        </div>
+        <button type="button" class="max-btn" id="pause" aria-pressed="false">Pause ticker</button>
+      </section>
+
+      <section class="cards" aria-label="Measured plates">
+        <article class="max-plate max-plate--pink">
+          <h2>Pink plate</h2>
+          <p>Dark accent — white-class text passes here (5.19:1 light, 5.98:1 dark).</p>
+        </article>
+        <article class="max-plate max-plate--yellow">
+          <h2>Yellow plate</h2>
+          <p>Light accent — ink text only (10.38:1). White on yellow is the banned pair (1.66:1).</p>
+        </article>
+        <article class="max-plate max-plate--blue">
+          <h2>Blue plate</h2>
+          <p>The trap accent: white fails body text (3.48:1) — blue plates take ink text (4.96:1).</p>
+        </article>
+      </section>
+
+      <section class="plate-row" aria-label="Actions">
+        <a class="max-btn" href="#">Go big</a>
+        <a class="max-btn" href="#">Then go home</a>
+        <a class="max-btn" href="#">Pause everything</a>
+      </section>
+    </main>
+  </div>
+
+  <!-- 2.2.2 has no CSS-only answer: no JS means no pause control, so
+       no JS must mean no motion. This guard freezes the ticker. -->
+  <noscript>
+    <style>
+      .max-marquee__track { animation: none; flex-wrap: wrap; width: 100%; }
+      .max-marquee__set[aria-hidden="true"] { display: none; }
+      .max-marquee__viewport { mask-image: none; -webkit-mask-image: none; }
+    </style>
+  </noscript>
+
+  <script>
+    // 2.2.2 pause control — aria-pressed toggle; mirrors reduced motion.
+    (function () {
+      var btn = document.getElementById('pause');
+      var marquee = document.querySelector('.max-marquee');
+      if (!btn || !marquee) return;
+      var reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+      function apply() {
+        var paused = btn.getAttribute('aria-pressed') === 'true' || reduced.matches;
+        marquee.classList.toggle('is-paused', paused);
+        btn.setAttribute('aria-pressed', String(paused));
+        btn.textContent = paused ? 'Play ticker' : 'Pause ticker';
+      }
+      btn.addEventListener('click', function () {
+        btn.setAttribute('aria-pressed', btn.getAttribute('aria-pressed') !== 'true');
+        apply();
+      });
+      reduced.addEventListener('change', apply);
+      apply();
+    })();
+  </script>
+</body>
+</html>

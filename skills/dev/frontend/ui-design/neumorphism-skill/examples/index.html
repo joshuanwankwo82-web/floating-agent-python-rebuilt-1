@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Neumorphism (Soft UI) — Reference Demo</title>
+<style>
+  /* ===== Stage: ONE color everywhere — the first rule of soft UI ===== */
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    min-height: 100vh;
+    display: grid; place-items: center; 
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    color: #2d3436;                                  /* dark ink, ~9:1 on stage */
+    background: #e0e5ec;                             /* stage = element color */
+    padding: 2rem;
+  }
+
+  /* ===== Recipe: dual shadow pair (light up-left, dark down-right) ===== */
+  .soft-ui {
+    background: #e0e5ec;
+    border: 0;
+    border-radius: 16px;
+    transition: box-shadow 140ms ease, color 140ms ease, background-color 140ms ease;
+  }
+  .soft-ui--raised {
+    box-shadow:
+      -8px -8px 16px #ffffff,
+       8px  8px 16px #a3b1c6;
+  }
+  .soft-ui--pressed {
+    box-shadow:
+      inset  5px  5px 10px #a3b1c6,
+      inset -5px -5px 10px #ffffff;
+  }
+
+  /* ===== Accessibility layer: boundary + accent + focus ring =========== */
+  .soft-ui--boundary { border: 1px solid #767f8e; }   /* the compliant edge */
+  .soft-ui--active   { background: #3553e0; color: #fff; }
+  .soft-ui:focus-visible { outline: 3px solid #3553e0; outline-offset: 4px; }
+
+  /* ===== Panel (music/smart-home control) ============================== */
+  .panel { max-width: 380px; padding: 2rem; text-align: center; }
+  .panel h1 { font-size: 1.25rem; letter-spacing: 0.02em; margin-bottom: 1.6rem; }
+
+  .display {                       /* inset well: track/progress display */
+    padding: 1rem 1.2rem; border-radius: 12px; margin-bottom: 1.6rem;
+    font-variant-numeric: tabular-nums; text-align: left;
+  }
+
+  .controls { display: flex; justify-content: center; gap: 1.2rem; margin-bottom: 1.6rem; }
+  .btn {
+    width: 64px; height: 64px; border-radius: 50%;
+    display: grid; place-items: center; font-size: 1.3rem; cursor: pointer;
+  }
+  .btn:active {
+    box-shadow:
+      inset  5px  5px 10px #a3b1c6,
+      inset -5px -5px 10px #ffffff;   /* instant press swap */
+  }
+
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+  .row + .row { margin-top: 1.2rem; }
+  .row label { font-weight: 600; }
+
+  /* Toggle: state shown by accent fill + knob position — never shadow alone */
+  .toggle { position: relative; width: 64px; height: 32px; border-radius: 999px; cursor: pointer; }
+  .toggle::after {
+    content: ""; position: absolute; top: 3px; left: 3px;
+    width: 26px; height: 26px; border-radius: 50%;
+    background: #e0e5ec;
+    box-shadow: 2px 2px 6px #a3b1c6, -2px -2px 6px #ffffff;
+    transition: left 140ms ease, background-color 140ms ease;
+  }
+  .toggle[aria-pressed="true"] { background: #3553e0; }
+  .toggle[aria-pressed="true"]::after { left: 35px; background: #ffffff; }
+
+  input[type="text"] { padding: 0.7rem 1rem; border-radius: 12px; font: inherit; color: inherit; }
+
+  /* ===== Escape hatches ================================================ */
+  @media (prefers-contrast: more) {
+    .soft-ui--raised, .soft-ui--pressed { box-shadow: none; border: 1px solid #2d3436; }
+  }
+  @media (forced-colors: active) {
+    .soft-ui { background: Canvas; border: 1px solid CanvasText; box-shadow: none; }
+    .soft-ui:focus-visible { outline: 3px solid Highlight; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .soft-ui, .toggle::after { transition: none; }
+  }
+
+  @media (max-width: 480px) {
+    body { padding: 1rem; }
+    .panel { padding: 1.4rem; }
+    .controls { gap: 0.9rem; }
+  }
+</style>
+</head>
+<body>
+  <main class="panel soft-ui soft-ui--raised" aria-labelledby="title">
+    <h1 id="title">Soft Control Deck</h1>
+
+    <!-- Inset well = the idiomatic neumorphic display/progress surface -->
+    <output class="display soft-ui soft-ui--pressed" aria-live="polite">
+      Track 04 — Midnight Drive<br />03:12
+    </output>
+
+    <!-- Buttons: raised, boundary, instant press, visible labels -->
+    <div class="controls" role="group" aria-label="Playback">
+      <button class="btn soft-ui soft-ui--raised soft-ui--boundary" type="button" aria-label="Previous track">&#9198;</button>
+      <button class="btn soft-ui soft-ui--raised soft-ui--boundary" type="button" aria-label="Play" id="play">&#9654;</button>
+      <button class="btn soft-ui soft-ui--raised soft-ui--boundary" type="button" aria-label="Next track">&#9197;</button>
+    </div>
+
+    <!-- Toggle: accent fill + knob move + aria-pressed (no shadow-only state) -->
+    <div class="row">
+      <label for="power">Amp power</label>
+      <button class="toggle soft-ui soft-ui--boundary" type="button" id="power" aria-pressed="false"></button>
+    </div>
+
+    <!-- Input: inset well + label + dark ink (no gray-on-gray) -->
+    <div class="row">
+      <label for="station">Station</label>
+      <input class="soft-ui soft-ui--pressed" type="text" id="station" value="88.4 FM" />
+    </div>
+  </main>
+
+  <script>
+    const play = document.getElementById('play');
+    play.addEventListener('click', () => {
+      const playing = play.getAttribute('aria-label') === 'Pause';
+      play.setAttribute('aria-label', playing ? 'Play' : 'Pause');
+      play.textContent = playing ? '\u25B6' : '\u23F8';   // icon changes WITH state
+      play.classList.toggle('soft-ui--active', !playing); // accent pairs with it
+    });
+    const power = document.getElementById('power');
+    power.addEventListener('click', () => {
+      power.setAttribute('aria-pressed', power.getAttribute('aria-pressed') !== 'true');
+    });
+  </script>
+</body>
+</html>

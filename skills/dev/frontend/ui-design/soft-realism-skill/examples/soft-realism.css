@@ -1,0 +1,302 @@
+/* ============================================================================
+   soft-realism.css — Skill #20: 3D Soft Realism UI
+   The visionOS "physicality" school: elements behave like real soft
+   materials under ONE shared key light — volumetric gradients, multi-layer
+   shadow stacks, squishy presses — no textures, no WebGL required.
+
+   Five measured laws this file encodes:
+   1. THE WORST-SPOT-ON-GRADIENT LAW: a volume gradient has a light stop and
+      a dark stop; text contrast is measured on the DARK stop (the worst
+      spot, per the series law). Every light material passes with ink there
+      (4.74–10.90:1); white never ships on light materials (≤ 3.54:1).
+   2. THE LIGHT-SOURCE LAW: one key light (top-left, the corpus shader's
+      normalize(vec3(-0.4, 0.65, 1.0))) is shared by the room, every element,
+      every inset. Highlights sit top-left, core shadows bottom-right,
+      contact shadows below-center. Two light directions in one scene reads
+      as broken.
+   3. THE SQUISH LAW (light physics): pressing moves the element TOWARD the
+      surface — translateY + slight scaleY — while its shadow tightens,
+      darkens, and shrinks, and the inset deepens. Shadow alone carries no
+      state: forced-colors deletes it, so the press also flips the inset and
+      the toggle flips a real track fill (aria-checked).
+   4. THE MATERIAL LAW: matte, not lacquer — no textures, no gloss overload.
+      A material is THREE tokens (base / light stop / dark stop) plus one
+      grain veil at ≤5%. Shadows measure 1.48–2.06:1 against the room: they
+      are decoration, never the only boundary (labels + insets carry affordance).
+   5. THE HYBRID LAW (the Soft-UI grade-D lesson): soft-realism is a TEXTURE,
+      not a layout strategy — the StyleKit Soft-UI audit averages 3.59:1 and
+      grades D. Decorative shells may be pure material; every interactive
+      element carries real measured contrast, a visible focus ring, and
+      non-color state.
+   ========================================================================== */
+
+/* --- 1. Tokens: room, ink, materials (every dark stop measured) ------------- */
+:root {
+  --sr-room-hi: #f5f3ef;        /* env light stop; ink 15.14:1 */
+  --sr-room: #edeae5;           /* THE ground; ink 13.99:1 */
+  --sr-room-lo: #e2ded6;        /* env dark stop; ink 12.51:1 */
+  --sr-ink: #201d19;
+  --sr-muted: #6b675f;          /* 4.69:1 */
+  --sr-caption: #7a766d;        /* 3.77:1 — large text only */
+  --sr-action: #1f5f56;         /* white-on 7.42:1, boundary 6.19:1 */
+  --sr-focus: #1f5f56;          /* 6.19:1 on the room */
+  --sr-grain: rgba(60, 50, 40, 0.05);
+
+  /* Materials: base → [light stop, dark stop]; ink-on-dark-stop measured */
+  --sr-clay: #d98a72;      --sr-clay-hi: #df9d89;  --sr-clay-lo: #bb7762;  /* 4.74 */
+  --sr-sage: #9db48c;      --sr-sage-hi: #adc09e;  --sr-sage-lo: #879b78;  /* 5.59 */
+  --sr-butter: #e8c46a;    --sr-butter-hi: #eccd82; --sr-butter-lo: #c8a95b; /* 7.42 */
+  --sr-peri: #9aa7e8;      --sr-peri-hi: #aab5ec;  --sr-peri-lo: #8490c8;  /* 5.44 */
+  --sr-porc: #f4f2ee;      --sr-porc-hi: #f6f4f1;  --sr-porc-lo: #d2d0cd;  /* 10.90 */
+  --sr-teal: #6fae9f;      --sr-teal-hi: #86bbae;  --sr-teal-lo: #5f9689;  /* 4.96 */
+
+  /* The shared key light (top-left) and the contact shadow it casts */
+  --sr-sh-ambient: rgba(60, 50, 40, 0.14);
+  --sr-sh-contact: rgba(60, 50, 40, 0.38);
+  --sr-spec: rgba(255, 255, 255, 0.55);
+  --sr-radius: 26px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --sr-room-hi: #1c1b20;
+    --sr-room: #17161a;         /* ink 15.69:1 */
+    --sr-room-lo: #100f13;
+    --sr-ink: #f2efe9;
+    --sr-muted: #a39e94;
+    --sr-caption: #8a857b;
+    --sr-action: #2b7a6e;       /* white-on 5.11:1, boundary 3.53:1 */
+    --sr-focus: #58b8a5;        /* 7.56:1 on the dark room */
+    --sr-grain: rgba(0, 0, 0, 0.08);
+
+    /* Dark materials: base → darker; light-ink on the dark stop measured */
+    --sr-clay: #8a564a;    --sr-clay-hi: #8a564a;  --sr-clay-lo: #774a40;  /* 6.45 */
+    --sr-sage: #5f7a56;    --sr-sage-hi: #5f7a56;  --sr-sage-lo: #52694a;  /* 5.26 */
+    --sr-butter: #94782c;  --sr-butter-hi: #94782c; --sr-butter-lo: #7f6726; /* 4.73 */
+    --sr-peri: #67639c;    --sr-peri-hi: #67639c;  --sr-peri-lo: #59558a;
+    --sr-porc: #2e2c33;    --sr-porc-hi: #2e2c33;  --sr-porc-lo: #28262c;  /* 13.03 */
+    --sr-teal: #3f7a6e;    --sr-teal-hi: #3f7a6e;  --sr-teal-lo: #36695f;  /* 5.47 */
+
+    --sr-sh-ambient: rgba(0, 0, 0, 0.32);
+    --sr-sh-contact: rgba(0, 0, 0, 0.55);
+    --sr-spec: rgba(255, 255, 255, 0.22);
+  }
+}
+
+/* --- 2. THE ROOM: one shared key light, top-left ---------------------------- */
+.sr {
+  min-height: 100vh;
+  background: radial-gradient(140% 120% at 18% 8%,
+    var(--sr-room-hi) 0%, var(--sr-room) 48%, var(--sr-room-lo) 100%);
+  color: var(--sr-ink);
+  font-family: system-ui, 'Segoe UI', sans-serif;
+  line-height: 1.5;
+}
+.sr__content { max-width: 1060px; margin: 0 auto; padding: 56px 24px 72px; }
+
+/* --- 3. THE MATERIAL: one recipe, six pigments ------------------------------ */
+/*    Volume = 135deg gradient (light stop top-left → dark stop bottom-right),
+      key-light inset highlight, ambient-occlusion inset, contact shadow.
+      Text is ALWAYS ink — white fails on every light material's dark stop. */
+.sr-m {
+  color: var(--sr-ink);
+  border-radius: var(--sr-radius);
+  background: linear-gradient(135deg,
+    var(--m-hi) 0%, var(--m-base) 52%, var(--m-lo) 100%);
+  box-shadow:
+    inset 0 1px 0 var(--sr-spec),                    /* key-light catch */
+    inset 0 -8px 16px var(--sr-sh-ambient),          /* ambient occlusion */
+    0 10px 22px -10px var(--sr-sh-contact),          /* contact shadow */
+    0 28px 56px -28px var(--sr-sh-ambient);          /* ground bloom */
+}
+.sr--clay    { --m-base: var(--sr-clay);    --m-hi: var(--sr-clay-hi);    --m-lo: var(--sr-clay-lo); }
+.sr--sage    { --m-base: var(--sr-sage);    --m-hi: var(--sr-sage-hi);    --m-lo: var(--sr-sage-lo); }
+.sr--butter  { --m-base: var(--sr-butter);  --m-hi: var(--sr-butter-hi);  --m-lo: var(--sr-butter-lo); }
+.sr--peri    { --m-base: var(--sr-peri);    --m-hi: var(--sr-peri-hi);    --m-lo: var(--sr-peri-lo); }
+.sr--porc    { --m-base: var(--sr-porc);    --m-hi: var(--sr-porc-hi);    --m-lo: var(--sr-porc-lo); }
+.sr--teal    { --m-base: var(--sr-teal);    --m-hi: var(--sr-teal-hi);    --m-lo: var(--sr-teal-lo); }
+
+/* Grain veil: one feTurbulence tile at 5% — matte, not plastic. */
+.sr-m::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 1;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)' opacity='0.5'/%3E%3C/svg%3E");
+  mix-blend-mode: overlay;
+}
+.sr-m { position: relative; isolation: isolate; }
+.sr-m > * { position: relative; z-index: 1; }
+
+/* --- 4. THE SQUISH LAW: the soft pill button -------------------------------- */
+/*    Hover lifts (shadow grows); active moves DOWN toward the surface while
+      the shadow tightens, darkens, and shrinks and the inset deepens —
+      the way a real cushion's shadow behaves. Footprint is stable. */
+.sr-btn {
+  display: inline-block;
+  font: 700 1rem/1.2 inherit;
+  font-family: inherit;
+  padding: 14px 26px;
+  border: 0;
+  border-radius: 999px;
+  cursor: pointer;
+  transform: translateY(0) scale(1, 1);
+  transition: transform 150ms ease, box-shadow 150ms ease, filter 150ms ease;
+}
+.sr-btn:hover { transform: translateY(-1px); filter: brightness(1.03); }
+.sr-btn:active {
+  transform: translateY(3px) scale(1, 0.96);
+  box-shadow:
+    inset 0 1px 0 var(--sr-spec),
+    inset 0 6px 14px rgba(0, 0, 0, 0.18),          /* deepened occlusion */
+    0 4px 10px -6px rgba(60, 50, 40, 0.55),        /* tightened contact */
+    0 10px 20px -16px var(--sr-sh-ambient);
+}
+.sr-btn[aria-disabled="true"], .sr-btn:disabled {
+  cursor: not-allowed;
+  filter: saturate(0.35) contrast(0.92);
+  box-shadow: inset 0 1px 0 var(--sr-spec), 0 6px 12px -8px var(--sr-sh-ambient);
+}
+.sr-btn:active[aria-disabled="true"] { transform: none; }
+
+/* --- 5. Cards, panels -------------------------------------------------------- */
+.sr-card { padding: 24px 26px; }
+.sr-card h3 { margin: 0 0 8px; font-size: 1.15rem; font-weight: 800; }
+.sr-card p { margin: 0; font-size: 0.95rem; color: var(--sr-muted); }
+.sr-card--hover:hover { transform: translateY(-3px); transition: transform 200ms ease; }
+
+/* --- 6. THE TOGGLE: recessed track, raised knob (role=switch) ---------------- */
+.sr-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  background: none;
+  border: 0;
+  padding: 6px 4px;
+  font: 600 0.95rem/1 inherit;
+  font-family: inherit;
+  color: var(--sr-ink);
+  cursor: pointer;
+}
+.sr-toggle__track {
+  position: relative;
+  width: 58px;
+  height: 32px;
+  border-radius: 999px;
+  background: linear-gradient(180deg,
+    color-mix(in srgb, var(--sr-room-lo) 82%, #000) 0%, var(--sr-room-lo) 100%);
+  box-shadow:
+    inset 0 2px 5px rgba(0, 0, 0, 0.18),            /* recessed well */
+    inset 0 -1px 0 var(--sr-spec),
+    0 1px 0 var(--sr-spec);
+  transition: background 180ms ease;
+}
+.sr-toggle__knob {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--sr-porc-hi) 0%, var(--sr-porc) 55%, var(--sr-porc-lo) 100%);
+  box-shadow:
+    inset 0 1px 0 var(--sr-spec),
+    0 3px 6px -2px var(--sr-sh-contact);
+  transition: transform 180ms ease;
+}
+.sr-toggle[aria-checked="true"] .sr-toggle__track { background: var(--sr-action); }
+.sr-toggle[aria-checked="true"] .sr-toggle__knob { transform: translateX(26px); }
+
+/* --- 7. RECESSED FIELD: inverse light — pooled into the surface -------------- */
+.sr-field { display: grid; gap: 8px; }
+.sr-field label { font: 600 0.85rem/1 inherit; font-family: inherit;
+  color: var(--sr-muted); }
+.sr-field input {
+  border: 0;
+  border-radius: 16px;
+  padding: 14px 16px;
+  font-size: 1rem;
+  color: var(--sr-ink);
+  background: linear-gradient(180deg,
+    color-mix(in srgb, var(--sr-room-lo) 88%, #000) 0%, var(--sr-room-hi) 90%);
+  box-shadow:
+    inset 0 3px 6px rgba(0, 0, 0, 0.16),            /* the well's north wall */
+    inset 0 -1px 0 var(--sr-spec);                  /* south wall catch */
+}
+.sr-field input:focus-visible { outline: 3px solid var(--sr-focus); outline-offset: 2px; }
+
+/* --- 8. THE ORB: CSS counterpart of the corpus voice-orb shader -------------- */
+/*    Sphere shading = radial key light top-left + dark core bottom-right +
+      specular dot + stationary grain. `--sr-activity` (0–1, set by JS)
+      breathes the silhouette; reduced motion freezes the idle breathe. */
+.sr-orb {
+  position: relative;
+  width: 180px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  transform: scale(calc(1 + var(--sr-activity, 0) * 0.05));
+  transition: transform 180ms ease;
+  background:
+    radial-gradient(circle at 32% 28%, var(--sr-spec) 0%, transparent 26%),
+    radial-gradient(circle at 30% 26%,
+      color-mix(in srgb, var(--m-hi, var(--sr-clay-hi)) 88%, #fff) 0%,
+      var(--m-base, var(--sr-clay)) 46%,
+      var(--m-lo, var(--sr-clay-lo)) 88%);
+  box-shadow:
+    inset 0 -14px 28px rgba(0, 0, 0, 0.22),
+    0 16px 34px -14px var(--sr-sh-contact),
+    0 40px 72px -36px var(--sr-sh-ambient);
+}
+.sr-orb::after {                                 /* specular gleam */
+  content: "";
+  position: absolute;
+  top: 16%; left: 22%;
+  width: 26%; height: 18%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 255, 255, 0.75), transparent);
+  filter: blur(2px);
+  transform: rotate(-18deg);
+}
+.sr.is-idle .sr-orb { animation: sr-breathe 6s ease-in-out infinite; }
+@keyframes sr-breathe {
+  0%, 100% { transform: scale(calc(1 + var(--sr-activity, 0) * 0.05)); }
+  50% { transform: scale(calc(1.015 + var(--sr-activity, 0) * 0.05)); }
+}
+
+/* --- 9. Controls & focus ------------------------------------------------------ */
+.sr :is(a, button, [tabindex]):focus-visible {
+  outline: 3px solid var(--sr-focus);
+  outline-offset: 2px;
+  border-radius: 12px;
+}
+.sr-link { color: var(--sr-action); font-weight: 600; text-decoration-thickness: 2px; }
+
+/* --- 10. Escapes ---------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  .sr.is-idle .sr-orb { animation: none; }
+  .sr-btn, .sr-toggle__knob, .sr-toggle__track, .sr-card--hover { transition: none; }
+  .sr-btn:hover { transform: none; }
+}
+@media (prefers-contrast: more) {
+  /* Flatten the material: gradients become flat fills, shadows become hairlines. */
+  .sr-m, .sr-btn, .sr-toggle__track, .sr-field input, .sr-orb {
+    background: var(--m-base, var(--sr-room));
+    box-shadow: none;
+  }
+  .sr-m::before { display: none; }
+  .sr-m, .sr-btn, .sr-toggle__track { border: 1px solid var(--sr-ink); }
+  .sr-field input { box-shadow: inset 0 0 0 1px var(--sr-ink); }
+}
+@media (forced-colors: active) {
+  .sr { background: Canvas; color: CanvasText; }
+  .sr-m, .sr-btn, .sr-orb { background: Canvas; box-shadow: none; }
+  .sr-m::before, .sr-orb::after { display: none; }
+  .sr-m, .sr-btn, .sr-toggle__track, .sr-orb { border: 1px solid CanvasText; }
+  .sr-toggle[aria-checked="true"] .sr-toggle__track { background: Highlight; }
+}
+@media (max-width: 480px) {
+  .sr__content { padding: 36px 18px 56px; }
+  .sr-btn { padding: 12px 20px; }
+  .sr-orb { width: 132px; }
+}

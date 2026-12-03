@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Flat Design — Reference Demo (Solid Color, Loud Affordances)</title>
+<style>
+  /* Inline copy of examples/flat.css (pattern-only values) so the demo
+     is dependency-free. Same measured fills, same signifier rules. */
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: Roboto, "Helvetica Neue", system-ui, -apple-system, Arial, sans-serif;
+    line-height: 1.6; color: #2c3e50; background: #ecf0f1;
+  }
+  .wrap { max-width: 60rem; margin-inline: auto; }
+  .section { padding: clamp(2.5rem, 8vh, 4.5rem) clamp(1rem, 5vw, 2rem); }
+  .section--surface { background: #ffffff; }
+  h1, h2, h3 { line-height: 1.15; letter-spacing: -0.01em; }
+  h1 { font-size: clamp(2.2rem, 6vw, 3.4rem); font-weight: 700; }
+  h2 { font-size: 1.8rem; font-weight: 700; }
+  .label {
+    display: inline-block; font-size: 0.8rem; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.14em; color: #34495e;
+  }
+
+  .site-head { background: #ffffff; border-bottom: 2px solid #7f8c8d; }
+  .site-head .wrap { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.9rem clamp(1rem, 5vw, 2rem); }
+  .site-head nav { display: flex; gap: 1.4rem; flex-wrap: wrap; }
+  .site-head nav a { color: #2c3e50; font-weight: 700; text-decoration: none; padding: 0.4rem 0; border-bottom: 3px solid transparent; }
+  .site-head nav a:hover { border-bottom-color: #2471a3; } /* hover signifier, not color-alone */
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-height: 44px; padding: 0.65rem 1.6rem;
+    font: inherit; font-weight: 700; border-radius: 4px;
+    text-decoration: none; cursor: pointer;
+    transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+  }
+  .btn--primary { background: #2471a3; color: #ffffff; border: 1px solid transparent; }
+  .btn--primary:hover { background: #21618c; }
+  .btn--primary:active { background: #1a5276; }
+  .btn--secondary { background: #ffffff; color: #2c3e50; border: 2px solid #7f8c8d; }
+  .btn--secondary:hover { background: #ecf0f1; border-color: #2c3e50; }
+  .btn-row { display: flex; gap: 1rem; flex-wrap: wrap; }
+
+  a { color: #2980b9; text-decoration: underline; text-underline-offset: 3px; }
+  a:hover { text-decoration-thickness: 2px; }
+
+  .field { display: grid; gap: 0.4rem; max-width: 26rem; }
+  .field label { font-weight: 700; font-size: 0.95rem; }
+  .field .hint { font-size: 0.85rem; color: #34495e; }
+  .field input {
+    font: inherit; color: #2c3e50; background: #ffffff;
+    border: 2px solid #7f8c8d; border-radius: 4px;
+    padding: 0.65rem 0.8rem; min-height: 44px;
+  }
+  .field input::placeholder { color: #34495e; opacity: 1; }
+
+  .alert {
+    display: flex; gap: 0.8rem; align-items: flex-start;
+    padding: 1rem 1.2rem; border-radius: 4px;
+    border-inline-start: 6px solid #2c3e50; font-weight: 500;
+  }
+  .alert strong { display: block; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.1em; }
+  .alert--success { background: #2ecc71; color: #2c3e50; }
+  .alert--warning { background: #f1c40f; color: #2c3e50; }
+  .alert--danger  { background: #c0392b; color: #ffffff; }
+  .alert--info    { background: #2980b9; color: #ffffff; }
+  .alert-stack { display: grid; gap: 0.9rem; }
+
+  .tiles { display: grid; gap: 1.2rem; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .tile { padding: 1.4rem; border-radius: 4px; color: #ffffff; }
+  .tile--wisteria    { background: #8e44ad; }
+  .tile--belize      { background: #2980b9; }
+  .tile--pomegranate { background: #c0392b; }
+  .tile svg { display: block; margin-bottom: 0.7rem; }
+  .tile h3 { font-size: 1.05rem; margin-bottom: 0.3rem; }
+  .tile p { font-size: 0.92rem; line-height: 1.5; }
+
+  .icon-btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 44px; height: 44px;
+    background: #ffffff; color: #2c3e50;
+    border: 2px solid #7f8c8d; border-radius: 4px; cursor: pointer;
+    transition: background-color 150ms ease;
+  }
+  .icon-btn:hover { background: #ecf0f1; }
+
+  :is(a, button, input):focus-visible { outline: 3px solid #2c3e50; outline-offset: 2px; }
+
+  @media (prefers-color-scheme: dark) {
+    body { color: #ecf0f1; background: #22303f; }
+    .section--surface { background: #2c3e50; }
+    .site-head { background: #2c3e50; border-bottom-color: #7f8c8d; }
+    .site-head nav a { color: #ecf0f1; }
+    .site-head nav a:hover { border-bottom-color: #5dade2; }
+    .label { color: #bdc3c7; }
+    .btn--primary { background: #5dade2; color: #22303f; }
+    .btn--primary:hover { background: #85c1e9; }
+    .btn--primary:active { background: #aed6f1; }
+    .btn--secondary { background: #2c3e50; color: #ecf0f1; border-color: #7f8c8d; }
+    .btn--secondary:hover { background: #22303f; border-color: #ecf0f1; }
+    a { color: #5dade2; }
+    .field input { color: #ecf0f1; background: #22303f; border-color: #7f8c8d; }
+    .field input::placeholder { color: #bdc3c7; }
+    .field .hint { color: #bdc3c7; }
+    .alert--success { background: #2ecc71; color: #22303f; }
+    .alert--warning { background: #f1c40f; color: #22303f; }
+    .icon-btn { background: #2c3e50; color: #ecf0f1; }
+    .icon-btn:hover { background: #22303f; }
+    :is(a, button, input):focus-visible { outline-color: #f1c40f; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none; } }
+  @media (prefers-contrast: more) {
+    .btn--secondary, .field input, .icon-btn { border-color: currentColor; }
+    .alert { border-inline-start-width: 8px; }
+    .site-head { border-bottom-color: currentColor; }
+  }
+  @media (forced-colors: active) {
+    .btn--primary { background: ButtonText; color: ButtonFace; border-color: ButtonText; }
+    .btn--secondary { border-color: ButtonBorder; color: ButtonText; background: ButtonFace; }
+    .field input { border-color: ButtonBorder; background: Field; color: FieldText; }
+    .alert { background: Canvas; color: CanvasText; border-color: CanvasText; }
+    .tile { background: Canvas; color: CanvasText; border: 2px solid CanvasText; }
+    .site-head { background: Canvas; border-color: CanvasText; }
+    :is(a, button, input):focus-visible { outline: 3px solid Highlight; }
+  }
+  @media (max-width: 760px) {
+    .tiles { grid-template-columns: 1fr; }
+    .site-head .wrap { flex-direction: column; align-items: flex-start; }
+  }
+</style>
+</head>
+<body>
+  <header class="site-head">
+    <div class="wrap">
+      <span style="font-weight:700;">Flt.</span>
+      <nav aria-label="Primary">
+        <a href="#">Products</a>
+        <a href="#">Pricing</a>
+        <a href="#">Docs</a>
+        <a href="#">About</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero: solid geometry, caps label, CTAs that look like CTAs. -->
+    <section class="section">
+      <div class="wrap" style="display:grid; gap:1.4rem;">
+        <span class="label">The flat design reference</span>
+        <h1>Solid color, honest geometry.</h1>
+        <p style="max-width:56ch;">
+          No gradients, no shadows, no bevels — hierarchy from color, size,
+          and type. And because flat removed depth cues, every control here
+          carries a measured signifier: fill, border, underline, or ring.
+        </p>
+        <div class="btn-row">
+          <a class="btn btn--primary" href="#">Start free trial</a>
+          <a class="btn btn--secondary" href="#">Read the research</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tiles: decorative fills that pass the 3:1 boundary, glyphs hidden,
+         meaning in the headings. -->
+    <section class="section section--surface">
+      <div class="wrap" style="display:grid; gap:1.4rem;">
+        <h2>What ships in the box</h2>
+        <div class="tiles">
+          <div class="tile tile--wisteria">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="3" y="3" width="8" height="8"/><rect x="13" y="3" width="8" height="8"/><rect x="3" y="13" width="8" height="8"/><rect x="13" y="13" width="8" height="8"/></svg>
+            <h3>Grid system</h3>
+            <p>Solid tiles with fills chosen to clear the 3:1 boundary — Peter River at 2.75:1 was the documented near-miss.</p>
+          </div>
+          <div class="tile tile--belize">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 6h16v12H4z" fill="none" stroke="currentColor" stroke-width="2"/><path d="m4 7 8 6 8-6" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+            <h3>Flat forms</h3>
+            <p>Hollow fields with compliant borders; labels visible and persistent; placeholders only ever hints.</p>
+          </div>
+          <div class="tile tile--pomegranate">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3v10m0 0 4-4m-4 4-4-4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 17h16" stroke="currentColor" stroke-width="2"/></svg>
+            <h3>Measured fills</h3>
+            <p>White on Emerald (2.10:1) and Turquoise (2.41:1) is banned; the passing siblings carry every string.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Alerts: glyph + word + fill — color never alone (1.4.1). -->
+    <section class="section">
+      <div class="wrap" style="display:grid; gap:1.4rem;">
+        <h2>Alerts that don't rely on hue</h2>
+        <div class="alert-stack">
+          <div class="alert alert--success"><span aria-hidden="true">✓</span><span><strong>Success</strong>Your changes are live.</span></div>
+          <div class="alert alert--info"><span aria-hidden="true">ℹ</span><span><strong>Info</strong>Scheduled maintenance Sunday 02:00 UTC.</span></div>
+          <div class="alert alert--warning"><span aria-hidden="true">⚠</span><span><strong>Warning</strong>Trial ends in 3 days.</span></div>
+          <div class="alert alert--danger"><span aria-hidden="true">✕</span><span><strong>Error</strong>Payment declined — update your card.</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Form: hollow fields + strengthened-outline secondary. -->
+    <section class="section section--surface">
+      <div class="wrap" style="display:grid; gap:1.6rem;">
+        <h2>Sign up</h2>
+        <form style="display:grid; gap:1.2rem;" aria-label="Sign up">
+          <div class="field">
+            <label for="nm">Name</label>
+            <input id="nm" name="nm" type="text" autocomplete="name" />
+          </div>
+          <div class="field">
+            <label for="em">Email</label>
+            <span class="hint" id="em-hint">Format: name@example.com</span>
+            <input id="em" name="em" type="email" autocomplete="email" placeholder="name@example.com" aria-describedby="em-hint" />
+          </div>
+          <div class="btn-row">
+            <button type="submit" class="btn btn--primary">Create account</button>
+            <a class="btn btn--secondary" href="#">Already registered?</a>
+          </div>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <footer class="section" style="background:#2c3e50; color:#ecf0f1;">
+    <div class="wrap" style="display:grid; gap:0.6rem;">
+      <p style="font-weight:700;">Flt.</p>
+      <p>Flat since Metro, readable since the measurements. <a href="#" style="color:#f1c40f;">Sources in the skill file.</a></p>
+    </div>
+  </footer>
+</body>
+</html>

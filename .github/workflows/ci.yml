@@ -1,0 +1,74 @@
+# Friday's CI: lint + a curated headless smoke suite.
+#
+# Scope, stated honestly:
+#   * The smoke list below is exactly the set of dev_tests verified to
+#     pass with QT_QPA_PLATFORM=offscreen (no display). The GUI suites
+#     (QML panels, Tk panels) still need a real/Xvfb display and stay
+#     dev-machine tests -- run them locally under xvfb-run, e.g.
+#       xvfb-run -a python3 dev_tests/test_panel_clock.py
+#   * ruff runs with the repo's pyproject.toml config, which is kept
+#     green; do not loosen rules to make CI pass -- fix the code.
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install ruff
+        run: python -m pip install ruff
+      - name: Ruff (correctness rules, see pyproject.toml)
+        run: ruff check .
+      - name: Byte-compile every module
+        run: python -m compileall -q .
+
+  smoke-tests:
+    runs-on: ubuntu-latest
+    env:
+      QT_QPA_PLATFORM: offscreen
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install the headless-safe dependency subset
+        # requirements.txt also carries voice/browser packages that need
+        # system libs or Windows-only wheels; the smoke suite below does
+        # not import them. Keep this list the minimal verified set.
+        run: python -m pip install PySide6 cryptography customtkinter pillow requests tavily-python SpeechRecognition pyttsx3
+      - name: Run the verified headless-safe suites
+        run: |
+          set -e
+          for t in \
+            test_settings_panel \
+            test_user_profile \
+            test_voice_gate \
+            test_tool_schemas \
+            test_friday_speech_to_text \
+            test_permissions \
+            test_settings_check_cost \
+            test_model_kinds \
+            test_model_rank_tokens \
+            test_model_router \
+            test_friday_memory \
+            test_todo_data \
+            test_provider_autodetect \
+            test_act_script \
+            test_harness \
+            test_speech_delivery_cues \
+            test_batch1_bugfixes \
+            test_batch2_speedups \
+            test_batch3_architecture \
+            test_frontend_engine
+          do
+            echo "::group::$t"
+            python3 "dev_tests/$t.py"
+            echo "::endgroup::"
+          done

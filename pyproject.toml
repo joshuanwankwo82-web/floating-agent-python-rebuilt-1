@@ -1,0 +1,37 @@
+# Friday is a desktop application, not an installable distribution: this
+# file deliberately carries only tool configuration (no [project] table),
+# so `pip install .` can't mislead anyone into treating the flat module
+# layout as a package. Dependencies live in requirements.txt (the single
+# source of truth); run the app with RUN_FRIDAY.bat / RUN_FRIDAY.sh.
+
+[tool.ruff]
+target-version = "py311"
+line-length = 120
+
+[tool.ruff.lint]
+# Correctness-first curation, kept green across the whole tree:
+#   E9   -- syntax errors
+#   F821 -- undefined names (real NameErrors waiting to happen)
+#   F811 -- redefined names (silent overwrites)
+#   F401 -- unused imports (dead weight; deliberate re-exports carry
+#           an explicit `# noqa: F401 -- re-exported for ...`)
+#   F502/F601 -- bad string interpolations / identity comparisons
+#   W605 -- invalid escape sequences (latent SyntaxError candidates)
+# Style rules (import order, quoting, %-formatting, line length) are
+# intentionally not enforced yet; adding them is a follow-up that should
+# come with a one-shot `ruff format` pass, not piecemeal.
+select = ["E9", "F821", "F811", "F401", "F502", "F601", "W605"]
+
+[tool.ruff.lint.per-file-ignores]
+# test files keep their self-contained script conventions
+"dev_tests/*" = ["F401"]
+"ide/tests/*" = ["F401"]
+
+[tool.pytest.ini_options]
+# The dev_tests/ and ide/tests/ suites are standalone scripts with their
+# own main()/check() reporting -- running them under pytest's collector
+# would execute Tk/QML setup at import time. CI (see
+# .github/workflows/ci.yml) runs the curated headless-safe list
+# directly. This section exists only to stop pytest from silently
+# collecting them if someone runs `pytest` at the repo root.
+addopts = "--ignore=dev_tests --ignore=ide/tests -q"

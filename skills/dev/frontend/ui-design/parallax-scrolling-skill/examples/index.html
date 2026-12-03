@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Parallax Scrolling — Depth Strata Demo (CSS Scroll-Driven + JS Parity)</title>
+<style>
+  /* Inline copy of examples/parallax.css (pattern-only values) so the demo
+     is dependency-free: same drift math, same opt-in gates, same flat
+     fallback — plus the JS parity engine for browsers without the CSS
+     scroll-driven timeline. */
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    color: #f2f4fa; background: #0e1420;
+  }
+  .plx { position: relative; overflow: clip; background: #0e1420; color: #f2f4fa; }
+  .plx__scene {
+    position: relative; min-height: 82svh;
+    display: grid; align-content: center;
+    padding: clamp(3rem, 10vh, 6rem) clamp(1.25rem, 5vw, 3.5rem);
+    max-width: 62rem; margin-inline: auto;
+  }
+  .plx__scene > * { position: relative; z-index: 3; }
+  .plx__scene h1 { font-size: clamp(2.2rem, 6.5vw, 4rem); letter-spacing: -0.02em; line-height: 1.1; margin: 0 0 0.7rem; }
+  .plx__scene p { color: #9aa5bd; line-height: 1.6; max-width: 58ch; }
+
+  /* Scene art layers (aria-hidden decoration; the drift target). */
+  .plx__layer {
+    position: absolute; inset: auto 0 0 0; z-index: 1;
+    pointer-events: none;
+    translate: 0 0;                    /* zero at rest = the flat fallback   */
+    will-change: translate;
+  }
+  .plx__layer--sun {
+    inset: 10% auto auto 50%;
+    width: clamp(90px, 12vw, 160px); height: clamp(90px, 12vw, 160px);
+    margin-left: calc(clamp(90px, 12vw, 160px) / -2);
+    border-radius: 50%;
+    background: radial-gradient(circle, #f4b860 55%, transparent 72%);
+  }
+  .plx__layer--ridge-far, .plx__layer--ridge-near { height: 46%; }
+  .plx__layer--ridge-far {
+    background: #1b2740;
+    clip-path: polygon(0 62%, 14% 44%, 30% 58%, 46% 30%, 62% 52%, 78% 38%, 92% 55%, 100% 46%, 100% 100%, 0 100%);
+  }
+  .plx__layer--ridge-near {
+    background: #263a5c;
+    clip-path: polygon(0 74%, 18% 56%, 38% 72%, 55% 50%, 74% 68%, 88% 58%, 100% 70%, 100% 100%, 0 100%);
+  }
+  .plx__layer--overlay {
+    inset: 0;
+    z-index: 4;
+    background:
+      radial-gradient(1.5px 1.5px at 12% 18%, rgb(244 184 96 / 0.8), transparent),
+      radial-gradient(1.5px 1.5px at 78% 12%, rgb(244 184 96 / 0.6), transparent),
+      radial-gradient(1px 1px at 40% 30%, rgb(242 244 250 / 0.5), transparent),
+      radial-gradient(1px 1px at 62% 40%, rgb(242 244 250 / 0.4), transparent);
+  }
+
+  /* THE ENGINE: opt-in media query + support gate + per-layer speed token. */
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) {
+      .plx__layer { animation: plx-drift linear both; animation-timeline: view(); }
+    }
+  }
+  @keyframes plx-drift {
+    from { translate: 0 calc(var(--plx-speed, -0.3) * var(--plx-damp, 1) * 100px); }
+    to   { translate: 0 calc(var(--plx-speed, -0.3) * var(--plx-damp, 1) * -100px); }
+  }
+  .plx__layer--sun        { --plx-speed: -0.15; }
+  .plx__layer--ridge-far  { --plx-speed: -0.25; }
+  .plx__layer--ridge-near { --plx-speed: -0.45; }
+  .plx__layer--overlay    { --plx-speed: 0.15; }
+
+  /* The reading-progress bar (scroll(root) canon + static fallback). */
+  .plx__progress {
+    position: fixed; inset: 0 0 auto 0; height: 4px;
+    background: #3d5af1; transform-origin: 0 50%;
+    transform: scaleX(0); z-index: 10;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: scroll()) {
+      .plx__progress { animation: plx-grow linear both; animation-timeline: scroll(root block); }
+    }
+  }
+  @keyframes plx-grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+  .plx__section {
+    max-width: 62rem; margin-inline: auto;
+    padding: clamp(2.5rem, 8vh, 5rem) clamp(1.25rem, 5vw, 3.5rem);
+    border-top: 1px solid #232e44;
+  }
+  .plx__section h2 { font-size: clamp(1.5rem, 4vw, 2.2rem); letter-spacing: -0.015em; margin: 0 0 0.75rem; }
+  .plx__section p { color: #9aa5bd; line-height: 1.65; max-width: 62ch; margin: 0 0 1rem; }
+  .plx__table { border-collapse: collapse; width: 100%; max-width: 34rem; margin: 0.5rem 0 1rem; font-size: 0.92rem; }
+  .plx__table th, .plx__table td { text-align: left; padding: 0.45rem 0.8rem; border-bottom: 1px solid #232e44; }
+  .plx__table th { color: #9aa5bd; font-weight: 600; }
+  .plx__note { border-inline-start: 3px solid #f4b860; padding: 0.6rem 1rem; color: #9aa5bd; font-size: 0.9rem; max-width: 62ch; }
+  .plx :is(a, button):focus-visible { outline: 3px solid #ffd166; outline-offset: 3px; }
+
+  @media (prefers-color-scheme: light) {
+    body { color: #151a24; background: #eef1f7; }
+    .plx { background: #eef1f7; color: #151a24; }
+    .plx__scene p, .plx__section p, .plx__table th, .plx__note { color: #4d5a72; }
+    .plx__layer--sun { background: radial-gradient(circle, #b7791f 55%, transparent 72%); }
+    .plx__layer--ridge-far { background: #d5dded; }
+    .plx__layer--ridge-near { background: #b9c4da; }
+    .plx__layer--overlay { background:
+      radial-gradient(1.5px 1.5px at 12% 18%, rgb(183 121 31 / 0.5), transparent),
+      radial-gradient(1px 1px at 40% 30%, rgb(21 26 36 / 0.35), transparent); }
+    .plx__section { border-top-color: #ccd3e0; }
+    .plx__table th, .plx__table td { border-bottom-color: #ccd3e0; }
+    .plx__progress { background: #ffd166; }
+    .plx :is(a, button):focus-visible { outline-color: #8a5a00; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .plx__layer { animation: none !important; translate: 0 0 !important; transform: none !important; }
+    .plx__progress { animation: none !important; transform: scaleX(0.5); }
+  }
+  @media (prefers-contrast: more) {
+    .plx__scene p, .plx__section p, .plx__note, .plx__table th { color: currentColor; }
+  }
+  @media (forced-colors: active) {
+    .plx { background: Canvas; color: CanvasText; }
+    .plx__layer--ridge-far, .plx__layer--ridge-near { background: Canvas; border-top: 2px solid CanvasText; clip-path: none; }
+    .plx__layer--sun { background: Highlight; }
+    .plx__progress { background: Highlight; }
+    .plx :is(a, button):focus-visible { outline: 3px solid Highlight; }
+  }
+  @media (max-width: 640px) {
+    .plx__scene { min-height: 64svh; }
+    .plx__layer { --plx-damp: 0.5; }
+  }
+</style>
+</head>
+<body>
+  <!-- Reading progress: CSS scroll(root) where supported; JS fallback below. -->
+  <div class="plx__progress" id="progress" aria-hidden="true"></div>
+
+  <main class="plx">
+    <!-- SCENE 1: the dusk strata — 3 differential layers + stable content -->
+    <section class="plx__scene" aria-label="Parallax dusk scene">
+      <div class="plx__layer plx__layer--sun" data-plx data-speed="-0.15" aria-hidden="true"></div>
+      <div class="plx__layer plx__layer--ridge-far" data-plx data-speed="-0.25" aria-hidden="true"></div>
+      <div class="plx__layer plx__layer--ridge-near" data-plx data-speed="-0.45" aria-hidden="true"></div>
+      <div class="plx__layer plx__layer--overlay" data-plx data-speed="0.15" aria-hidden="true"></div>
+
+      <h1>Depth you scroll into</h1>
+      <p>
+        Three ridges of a dusk landscape drift at different rates while this text
+        stays on the stable plane. The scene art is decoration — every word you are
+        reading is on the plane that never moves, so the composition reads complete
+        even with motion disabled.
+      </p>
+    </section>
+
+    <!-- Stable section: the rate table -->
+    <section class="plx__section">
+      <h2>The rate canon</h2>
+      <p>
+        Depth is a velocity ratio, not an effect: distant layers crawl, the
+        midground lags, content scrolls normally, overlays pass through. The
+        drift for each layer is symmetric around its natural position —
+        travel = speed × 100px — computed from progress through the viewport.
+      </p>
+      <table class="plx__table">
+        <thead><tr><th scope="col">Plane</th><th scope="col">Speed</th><th scope="col">Reads as</th></tr></thead>
+        <tbody>
+          <tr><td>Sky disc</td><td>−0.15</td><td>the far distance, almost still</td></tr>
+          <tr><td>Far ridge</td><td>−0.25</td><td>distant background (20–30% canon)</td></tr>
+          <tr><td>Near ridge</td><td>−0.45</td><td>midground (50–60% canon)</td></tr>
+          <tr><td>This text</td><td>0</td><td>the stable plane — 100%, never moved</td></tr>
+          <tr><td>Star overlay</td><td>+0.15</td><td>passing through (110–130% canon)</td></tr>
+        </tbody>
+      </table>
+      <p class="plx__note">
+        Motion is opt-in: with “reduce motion” enabled the layers hold still and
+        this page reads as a flat, complete composition — the W3C names parallax
+        effects when scrolling in WCAG 2.3.3, and vestibular disorders affect
+        roughly a third of adults over 40.
+      </p>
+    </section>
+
+    <!-- SCENE 2: inverted strata — the overlay pass-through, bigger travel -->
+    <section class="plx__scene" aria-label="Parallax dawn scene" style="min-height: 70svh">
+      <div class="plx__layer plx__layer--sun" data-plx data-speed="-0.1" aria-hidden="true" style="inset: 14% auto auto 22%"></div>
+      <div class="plx__layer plx__layer--ridge-far" data-plx data-speed="-0.3" aria-hidden="true"></div>
+      <div class="plx__layer plx__layer--ridge-near" data-plx data-speed="-0.5" aria-hidden="true"></div>
+      <h2>Scroll is the clock</h2>
+      <p>
+        Nothing here runs on time. The animation’s progress is bound to scroll
+        position — scroll up and the scene rewinds; the browser runs it off the
+        main thread, so the drift never janks the scroll. Text stays put;
+        the landscape does the moving.
+      </p>
+    </section>
+
+    <footer class="plx__section">
+      <p>
+        Engines: CSS <code>animation-timeline: view()</code> drives the drift where
+        supported; the shared rAF engine takes over elsewhere — same math, same
+        spring, same gates. Scene art is aria-hidden; content never rides a layer;
+        reduced motion flattens everything.
+      </p>
+    </footer>
+  </main>
+
+  <script>
+    // Parity engines: only mount where the CSS scroll-driven timeline is
+    // missing (the primary engine lives in the @supports-gated CSS above).
+    (function () {
+      var reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+      var cssView = window.CSS && CSS.supports && CSS.supports('animation-timeline: view()');
+      var cssScroll = window.CSS && CSS.supports && CSS.supports('animation-timeline: scroll()');
+
+      // --- progress bar fallback (scroll(root) parity) ---
+      var bar = document.getElementById('progress');
+      if (!cssScroll && bar) {
+        (function () {
+          var tick = function () {
+            var max = document.documentElement.scrollHeight - window.innerHeight;
+            bar.style.transform = 'scaleX(' + (max > 0 ? window.scrollY / max : 0) + ')';
+            requestAnimationFrame(tick);
+          };
+          requestAnimationFrame(tick);
+        })();
+      }
+
+      // --- layer drift fallback (view() parity): the parallax.tsx math ---
+      if (cssView) return;
+      var layers = [];
+      document.querySelectorAll('[data-plx]').forEach(function (el) {
+        var L = {
+          el: el,
+          speed: parseFloat(el.dataset.speed) || -0.3,
+          drift: 0, vel: 0, visible: false
+        };
+        var io = new IntersectionObserver(function (entries) {
+          L.visible = entries[0].isIntersecting;
+        }, { rootMargin: '20% 0px' });
+        io.observe(el);
+        layers.push(L);
+      });
+      if (!layers.length) return;
+      var K = 120, C = 30, M = 0.6;          // the loose follow spring
+      var last = performance.now();
+      var tick = function (now) {
+        var dt = Math.min((now - last) / 1000, 0.1);
+        last = now;
+        layers.forEach(function (L) {
+          if (!L.visible || reduce.matches) {
+            if (reduce.matches && L.el.style.transform) { L.el.style.transform = ''; L.drift = 0; L.vel = 0; }
+            return;
+          }
+          var rect = L.el.getBoundingClientRect();
+          var p = (window.innerHeight - rect.top) / (window.innerHeight + rect.height);
+          var target = L.speed * 100 * (1 - 2 * p);      // symmetric ±travel
+          var a = (K * (target - L.drift) - C * L.vel) / M;
+          L.vel += a * dt;
+          L.drift += L.vel * dt;
+          L.el.style.transform = 'translateY(' + L.drift.toFixed(2) + 'px)';
+        });
+        requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>

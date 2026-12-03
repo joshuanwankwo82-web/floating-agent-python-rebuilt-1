@@ -1,0 +1,120 @@
+/* ==========================================================================
+   glass.css — Glassmorphism tokens, components, and fallbacks
+   --------------------------------------------------------------------------
+   The 4-ingredient glass recipe (verified against MDN + caniuse, 2026-12):
+     1. Semi-transparent fill   rgba(255,255,255, 0.08–0.25)
+     2. Backdrop blur 8–16px    + saturate() to make colors pop
+     3. Hairline translucent border (1px, alpha 0.2–0.3)
+     4. Soft outer shadow + crisp inset top highlight
+   Progressive enhancement: opaque fallback FIRST, glass inside @supports.
+   ========================================================================== */
+
+/* --- 1. Design tokens: every glass knob lives here, nothing hard-codes --- */
+:root {
+  --glass-fill: 255 255 255;          /* RGB channels only, alpha added below */
+  --glass-fill-alpha: 0.12;           /* readable range: 0.08–0.25            */
+  --glass-blur: 14px;                 /* readable range: 8px–16px             */
+  --glass-saturation: 160%;           /* Apple-style trick: enriches the blur */
+  --glass-border-alpha: 0.25;         /* hairline rim: alpha 0.2–0.3          */
+  --glass-radius: 16px;               /* glass is rarely sharp: 12–24px       */
+  --glass-shadow: 0 8px 32px rgb(0 0 0 / 0.12);
+  --glass-inset-highlight: inset 0 1px 0 rgb(255 255 255 / 0.4);
+  --glass-fallback-fill: 255 255 255; /* used when blur is unsupported        */
+  --glass-fallback-alpha: 0.92;       /* near-opaque = always readable        */
+  --glass-text: #10121a;
+}
+
+[data-theme="dark"] {
+  --glass-fill: 24 26 36;
+  --glass-fill-alpha: 0.35;
+  --glass-border-alpha: 0.12;
+  --glass-fallback-alpha: 0.97;
+  --glass-text: #f4f6fb;
+}
+
+/* --- 2. Base glass surface ----------------------------------------------
+   Fallback first (progressive enhancement). Without @support, the panel is
+   near-opaque and every feature still works — just without the frost.     */
+.glass {
+  background: rgb(var(--glass-fallback-fill) / var(--glass-fallback-alpha));
+  color: var(--glass-text);
+  border: 1px solid rgb(var(--glass-fill) / var(--glass-border-alpha));
+  border-radius: var(--glass-radius);
+  box-shadow: var(--glass-shadow), var(--glass-inset-highlight);
+  overflow: hidden; /* clip children to the rounded glass pane */
+}
+
+/* Enhancement: only go translucent when backdrop-filter actually exists. */
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass {
+    background: rgb(var(--glass-fill) / var(--glass-fill-alpha));
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation));
+    backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation));
+  }
+}
+
+/* --- 3. Intensity variants (tune alpha, not a new recipe) ---------------- */
+.glass--subtle  { --glass-fill-alpha: 0.08; }  /* hero cards over vivid art  */
+.glass--card    { --glass-fill-alpha: 0.15; }  /* default content cards      */
+.glass--surface { --glass-fill-alpha: 0.30; }  /* navbars, text-heavy panels */
+.glass--surface { --glass-fallback-alpha: 0.96; }
+
+/* --- 4. Scrim: readability layer for text sitting on glass ---------------
+   Contrast must be measured against the WORST-CASE background that can
+   scroll under the pane (WCAG 2.2 SC 1.4.3: 4.5:1 body, 3:1 large text).  */
+.glass__scrim {
+  border-radius: inherit;
+  background: rgb(255 255 255 / 0.35);
+}
+[data-theme="dark"] .glass__scrim {
+  background: rgb(0 0 0 / 0.35);
+}
+
+/* --- 5. Interaction states ----------------------------------------------
+   NEVER animate backdrop-filter (repaints every frame). Animate
+   transform/opacity instead; blur value stays constant.                  */
+.glass--interactive {
+  transition: transform 200ms ease, box-shadow 200ms ease;
+}
+.glass--interactive:hover  { transform: translateY(-2px); }
+.glass--interactive:active { transform: translateY(0); scale: 0.99; }
+
+.glass:focus-visible {
+  outline: 3px solid rgb(59 130 246 / 0.9);
+  outline-offset: 2px;
+}
+
+/* --- 6. Accessibility escape hatches ------------------------------------- */
+/* Windows/macOS/iOS "reduce transparency" -> ship a solid surface.
+   Support is partial (Chrome/Edge 118+, Opera 104+; no Safari/Firefox),
+   so never rely on this alone — keep @supports fallback as base state.   */
+@media (prefers-reduced-transparency: reduce) {
+  .glass {
+    background: rgb(var(--glass-fallback-fill) / 1);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* High-contrast users lose the frost and gain a visible rim. */
+@media (prefers-contrast: more) {
+  .glass {
+    background: rgb(var(--glass-fallback-fill) / 1);
+    border-color: currentColor;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* Windows High Contrast mode strips backgrounds anyway — keep borders. */
+@media (forced-colors: active) {
+  .glass {
+    border: 1px solid CanvasText;
+    box-shadow: none;
+  }
+}
+
+/* Respect motion preferences for the hover/press transitions. */
+@media (prefers-reduced-motion: reduce) {
+  .glass--interactive { transition: none; }
+}

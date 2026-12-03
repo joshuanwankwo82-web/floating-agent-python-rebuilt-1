@@ -1,0 +1,248 @@
+/* ==========================================================================
+   minimal.css — Minimalism: less, but better (Rams), removal with a floor
+   --------------------------------------------------------------------------
+   Lineage (verified, SKILL.md): Loos "Ornament and Crime" (~1910) -> De
+   Stijl -> Bauhaus -> Mies "less is more" (Farnsworth House, 1951) ->
+   Dieter Rams' Ten Principles (late 1970s): "Less, but better" ->
+   Jony Ive's Apple -> the flat-design era (iOS 7, 2013) -> today.
+
+   Rams' correction is the whole skill: minimalism removes the
+   UNNECESSARY — never the necessary. The four classic "aesthetic
+   decisions with an accessibility cost nobody priced" (Codefronts):
+     1. Low-contrast secondary text        -> SC 1.4.3
+     2. Icon-only button, no name          -> SC 4.1.2
+     3. Placeholder used as the label      -> SC 3.3.2 (+1.3.1, 4.1.2)
+     4. 32px target because 44 felt heavy  -> SC 2.5.8
+   W3C nuance (3.3.2, fetched): an aria-label alone can pass 4.1.2 and
+   STILL fail 3.3.2 — labels must be persistently available to ALL users.
+
+   THE GREY LADDER (measured on white, WCAG formula):
+     #999999 2.85:1 FAIL · #a9a9a9 2.35:1 FAIL (default placeholder grey)
+     #8a8a8a 3.45:1 large-only · #767676 4.54:1 AA (the limit) ·
+     #696969 5.49:1 · #595959 7.00:1 AAA (muted token) · #4a4a4a 8.86:1
+   Everything below this file's tokens is chosen from the passing rungs.
+   ========================================================================== */
+
+/* --- 1. Tokens: two neutrals, one accent, one scale each ------------------- */
+:root {
+  /* color: the entire palette */
+  --mn-bg: #ffffff;
+  --mn-bg-alt: #fafafa;               /* section layering without lines       */
+  --mn-ink: #111111;                  /* 18.88:1 on bg                        */
+  --mn-muted: #595959;                /* 7.00:1 AAA — secondary text          */
+  --mn-faint: #767676;                /* 4.54:1 AA — hints & placeholders
+                                         (the AA-limit grey; NOT for body)   */
+  --mn-line: #767676;                 /* input/UI borders: 4.54:1 (>= 3:1 UI) */
+  --mn-hairline: #e5e5e5;             /* DECORATION-only rules (1.48:1) —
+                                         never the only carrier of meaning   */
+  --mn-accent: #0066cc;               /* links/ring: 5.57:1 on bg             */
+  /* spacing scale — base 8px, no one-off margins (8pt grid)              */
+  --mn-1: 0.5rem;   /*  8 */
+  --mn-2: 1rem;     /* 16 */
+  --mn-3: 1.5rem;   /* 24 */
+  --mn-4: 2rem;     /* 32 */
+  --mn-6: 4rem;     /* 64 */
+  --mn-9: 6rem;     /* 96 */
+  /* type scale — 1.25 ratio (minor third), body 16px minimum             */
+  --mn-text-sm: 0.875rem;             /* hints/meta only — never body copy    */
+  --mn-text-base: 1rem;               /* 16px floor                           */
+  --mn-text-lg: 1.25rem;
+  --mn-text-xl: 1.563rem;
+  --mn-text-2xl: 1.953rem;
+  --mn-text-display: clamp(2.25rem, 6vw, 3.052rem);
+  --mn-measure: 62ch;                 /* 60-75ch reading measure              */
+  --mn-line-height: 1.6;
+  --mn-radius: 2px;                   /* minimal geometry: near-square        */
+  --mn-dur: 150ms;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --mn-bg: #0a0a0a;
+    --mn-bg-alt: #141414;
+    --mn-ink: #ededed;                /* 16.91:1 on stage                     */
+    --mn-muted: #a3a3a3;              /* 7.85:1 stage / 7.30:1 panel          */
+    --mn-faint: #a0a0a0;              /* placeholder on panel: 7.04:1         */
+    --mn-line: #6e6e6e;               /* 3.88:1 stage / 3.61:1 panel (>= 3:1) */
+    --mn-hairline: #262626;
+    --mn-accent: #7ab8ff;             /* ring on dark: 9.55:1                 */
+  }
+}
+
+/* --- 2. Base: typography IS the design -------------------------------------- */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: system-ui, -apple-system, "Segoe UI", Inter, Roboto, sans-serif;
+  font-size: var(--mn-text-base);     /* 16px floor — never smaller body      */
+  line-height: var(--mn-line-height);
+  color: var(--mn-ink);
+  background: var(--mn-bg);
+  -webkit-font-smoothing: antialiased;
+}
+.measure { max-width: var(--mn-measure); }
+.muted { color: var(--mn-muted); }    /* 7.00:1 — measured secondary text     */
+
+/* the stack: vertical rhythm from ONE utility, not scattered margins
+   (the 8pt-grid rule: pick the scale, never hand-tune a 13px margin)    */
+.stack > * + * { margin-block-start: var(--mn-3); }
+.stack-lg > * + * { margin-block-start: var(--mn-6); }
+
+/* --- 3. Sections: whitespace as structure -----------------------------------
+   Layering = background alternation + space, not borders or shadows.
+   Section padding shrinks with the viewport (clamp, not fixed).         */
+.section {
+  padding-block: clamp(var(--mn-6), 10vh, var(--mn-9));
+  padding-inline: clamp(var(--mn-2), 6vw, var(--mn-4));
+}
+.section--alt { background: var(--mn-bg-alt); }
+.wrap { max-width: 60rem; margin-inline: auto; }
+
+h1, h2, h3 {
+  font-weight: 600;                   /* weight contrast, not decoration      */
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+h1 { font-size: var(--mn-text-display); }
+h2 { font-size: var(--mn-text-2xl); }
+h3 { font-size: var(--mn-text-xl); }
+h1 + p, h2 + p { margin-block-start: var(--mn-2); }
+
+/* links: underline is the non-color cue (SC 1.4.1 — never color alone)  */
+a { color: var(--mn-accent); text-decoration: underline; text-underline-offset: 3px; }
+a:hover { text-decoration-thickness: 2px; }
+
+/* --- 4. Header: navigation stays visible ------------------------------------
+   The hamburger "declutter" hides navigation from everyone (m-f pattern:
+   out of sight = out of mind). Minimal here means: fewer items, not
+   fewer pixels of discoverability.                                      */
+.site-head {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: var(--mn-3);
+  padding: var(--mn-2) clamp(var(--mn-2), 6vw, var(--mn-4));
+  border-block-end: 1px solid var(--mn-hairline);
+}
+.site-head nav { display: flex; gap: var(--mn-3); flex-wrap: wrap; }
+.site-head nav a {
+  color: var(--mn-ink);               /* nav in ink; accent is for actions    */
+  text-decoration: none;
+  padding-block: var(--mn-1);
+}
+.site-head nav a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.brand { font-weight: 700; letter-spacing: -0.02em; }
+
+/* --- 5. Buttons: fewer kinds, each unambiguous ------------------------------
+   Primary = ink fill (white text 18.88:1). Secondary = compliant border
+   (4.54:1, above the 3:1 UI floor) + ink text. Both >= 44px. Borders
+   are NOT removed for elegance — the affordance survives.               */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 44px;                   /* SC 2.5.8 — the floor is non-optional  */
+  padding: 0.6rem 1.4rem;
+  font: inherit; font-weight: 600;
+  border-radius: var(--mn-radius);
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color var(--mn-dur) ease;
+}
+.btn--primary {
+  background: var(--mn-ink);
+  color: var(--mn-bg);                /* 18.88:1 light / 16.91:1 dark         */
+  border: 1px solid var(--mn-ink);
+}
+.btn--primary:hover { background: #2d2d2d; }
+.btn--secondary {
+  background: transparent;
+  color: var(--mn-ink);
+  border: 1px solid var(--mn-line);   /* #767676/#6e6e6e — above the UI floor */
+}
+.btn--secondary:hover { background: var(--mn-bg-alt); }
+
+/* --- 6. The field pattern: label is the design, placeholder is a hint --------
+   Visible, persistent label (SC 3.3.2 — aria-label alone FAILS it);
+   placeholder only ever restates the format hint, at a MEASURED grey,
+   with opacity:1 (Firefox dims placeholders by default).                */
+.field { display: grid; gap: var(--mn-1); max-width: 26rem; }
+.field label { font-weight: 600; font-size: var(--mn-text-base); }
+.field .hint { font-size: var(--mn-text-sm); color: var(--mn-muted); } /* 7.0:1 */
+.field input {
+  font: inherit;
+  color: var(--mn-ink);
+  background: var(--mn-bg);
+  border: 1px solid var(--mn-line);   /* 4.54:1 — the border IS the affordance */
+  border-radius: var(--mn-radius);
+  padding: 0.7rem 0.9rem;
+  min-height: 44px;
+}
+.field input::placeholder {
+  color: var(--mn-faint);             /* #767676: 4.54:1 — NOT the #a9a9a9 default */
+  opacity: 1;                         /* Firefox halves placeholder opacity   */
+}
+
+/* --- 7. Icon button: the name is not optional (SC 4.1.2) ---------------------
+   If the icon is the only visible content, the accessible name still
+   exists — sr-only text (or aria-label) plus a tooltip on hover/focus.
+   The tooltip is a bonus; sr-only is the requirement.                   */
+.icon-btn {
+  position: relative;
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 44px; height: 44px;          /* 44px target — the elegant 32px fails */
+  background: transparent;
+  color: var(--mn-ink);
+  border: 1px solid var(--mn-line);
+  border-radius: var(--mn-radius);
+  cursor: pointer;
+}
+.icon-btn:hover { background: var(--mn-bg-alt); }
+.icon-btn::after {                   /* tooltip: hover AND focus-visible      */
+  content: attr(data-tip);
+  position: absolute; top: calc(100% + 6px); left: 50%;
+  translate: -50% 0;
+  background: var(--mn-ink); color: var(--mn-bg);
+  font-size: var(--mn-text-sm); font-weight: 500;
+  padding: 0.25rem 0.6rem; border-radius: var(--mn-radius);
+  white-space: nowrap;
+  opacity: 0; pointer-events: none;
+  transition: opacity var(--mn-dur) ease;
+}
+.icon-btn:hover::after,
+.icon-btn:focus-visible::after { opacity: 1; }
+
+.sr-only {                           /* visually hidden, in the a11y tree     */
+  position: absolute; width: 1px; height: 1px;
+  padding: 0; margin: -1px; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+/* --- 8. Focus: one ring, measured --------------------------------------------
+   #0066cc = 5.57:1 on white, 5.33:1 on #fafafa; dark #7ab8ff = 9.55:1.
+   Focus-visible only, 2px + offset — visible on every surface.          */
+:is(a, button, input):focus-visible {
+  outline: 2px solid var(--mn-accent);
+  outline-offset: 2px;
+  border-radius: var(--mn-radius);
+}
+
+/* --- 9. Escape hatches -------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none; }
+}
+
+@media (prefers-contrast: more) {
+  .site-head { border-block-end-color: var(--mn-ink); }
+  .section--alt { background: var(--mn-bg); }        /* layering off          */
+  .btn--secondary { border-color: var(--mn-ink); }
+  .field input { border-color: var(--mn-ink); }
+}
+
+@media (forced-colors: active) {
+  .btn--primary { background: ButtonText; color: ButtonFace; border-color: ButtonText; }
+  .btn--secondary { border-color: ButtonBorder; color: ButtonText; }
+  .field input { border-color: ButtonBorder; background: Field; color: FieldText; }
+  :is(a, button, input):focus-visible { outline: 3px solid Highlight; }
+}
+
+/* --- 10. Responsive: the whitespace budget scales, content never hides ------- */
+@media (max-width: 640px) {
+  .site-head { flex-direction: column; align-items: flex-start; }
+  .stack-lg > * + * { margin-block-start: var(--mn-4); }
+}

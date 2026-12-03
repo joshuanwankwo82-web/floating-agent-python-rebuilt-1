@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Skeuomorphism — Reference Demo (Studio Console)</title>
+<style>
+  /* ===== Room: dark studio backdrop lets the hardware read ============ */
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    min-height: 100vh; display: grid; place-items: center;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: radial-gradient(120rem 60rem at 50% -10%, #3a4048, #171a1e 70%);
+    color: #1e2328;
+    padding: 2rem;
+  }
+
+  /* ===== Brushed metal console panel =================================== */
+  .console {
+    position: relative;
+    width: min(560px, 100%);
+    padding: 2.2rem 2.4rem 2.4rem;
+    border-radius: 12px;
+    background:
+      repeating-linear-gradient(0deg, rgb(255 255 255 / 0.025) 0 1px, rgb(0 0 0 / 0.02) 1px 2px),
+      linear-gradient(180deg, #e2e6ea, #c3c9cf);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), inset 0 -1px 0 rgb(0 0 0 / 0.25),
+                0 14px 40px rgb(0 0 0 / 0.5);
+  }
+  .screw {
+    position: absolute; width: 10px; height: 10px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #f2f4f6, #9aa1a8 60%, #565c63);
+    box-shadow: inset 0 1px 1px rgb(0 0 0 / 0.5), 0 1px 0 rgb(255 255 255 / 0.35);
+  }
+  .screw--tl { top: 8px; left: 8px; }  .screw--tr { top: 8px; right: 8px; }
+  .screw--bl { bottom: 8px; left: 8px; } .screw--br { bottom: 8px; right: 8px; }
+
+  .console h1 {
+    font-size: 1.05rem; letter-spacing: 0.12em; text-transform: uppercase;
+    color: #1e2328; text-shadow: 0 1px 0 rgb(255 255 255 / 0.8); /* engraved */
+  }
+  .console .sub { font-size: 0.8rem; color: #4a525a; text-shadow: 0 1px 0 rgb(255 255 255 / 0.6); }
+
+  /* ===== Status strip: LEDs + engraved labels ========================== */
+  .status-strip {
+    display: flex; gap: 1.6rem; align-items: center;
+    margin: 1.4rem 0; padding: 0.7rem 1.1rem;
+    border-radius: 8px;
+    background: linear-gradient(180deg, rgb(0 0 0 / 0.14), rgb(255 255 255 / 0.06));
+    box-shadow: inset 0 2px 4px rgb(0 0 0 / 0.35), inset 0 -1px 0 rgb(255 255 255 / 0.6);
+  }
+  .led-item { display: flex; align-items: center; gap: 0.5rem; font-size: 0.8rem; font-weight: 700; }
+  .led {
+    width: 12px; height: 12px; border-radius: 50%; --_led: #33e070;
+    background: radial-gradient(circle at 35% 30%, rgb(255 255 255 / 0.9), var(--_led) 45%, rgb(0 0 0 / 0.35) 130%);
+    box-shadow: 0 0 6px 1px var(--_led), inset 0 -1px 1px rgb(0 0 0 / 0.4), 0 1px 0 rgb(255 255 255 / 0.35);
+  }
+  .led--red { --_led: #ff5449; }
+  .led[data-off] {
+    background: radial-gradient(circle at 35% 30%, rgb(255 255 255 / 0.25), rgb(0 0 0 / 0.4) 130%);
+    box-shadow: inset 0 -1px 1px rgb(0 0 0 / 0.4), 0 1px 0 rgb(255 255 255 / 0.35);
+  }
+
+  /* ===== Mechanical switch (SkeuSwitch pattern) ======================== */
+  .switch-row { display: flex; align-items: center; justify-content: space-between; margin: 1.2rem 0; }
+  .switch-caption { font-weight: 800; text-shadow: 0 1px 0 rgb(255 255 255 / 0.8); }
+  .skeuo-switch {
+    display: inline-flex; padding: 3px; border: 0; border-radius: 999px; cursor: pointer;
+    background: linear-gradient(180deg, #b8bfc6, #9aa1a8);
+    box-shadow: inset 0 2px 4px rgb(0 0 0 / 0.45), inset 0 -1px 0 rgb(255 255 255 / 0.6);
+  }
+  .skeuo-switch:focus-visible { outline: 3px solid #1e2328; outline-offset: 2px; }
+  .skeuo-switch__track { position: relative; width: 64px; height: 28px; }
+  .skeuo-switch__thumb {
+    position: absolute; top: 0; left: 0; width: 32px; height: 28px; border-radius: 999px;
+    background: linear-gradient(180deg, #f0f3f6, #c9ced4);
+    box-shadow: 0 2px 3px rgb(0 0 0 / 0.4), inset 0 1px 0 rgb(255 255 255 / 0.95),
+                inset 0 -2px 2px rgb(0 0 0 / 0.18);
+    transition: translate 120ms ease;
+    translate: 0 0;
+  }
+  .skeuo-switch__thumb::after {  /* machined grip lines */
+    content: ""; position: absolute; inset: 8px 10px;
+    background: repeating-linear-gradient(90deg, rgb(0 0 0 / 0.18) 0 1px, transparent 1px 4px);
+    border-radius: inherit;
+  }
+  .skeuo-switch__thumb[data-on] { translate: 32px 0; }
+  .switch-state { display: inline-flex; align-items: center; gap: 0.45rem; font-weight: 800; font-size: 0.8rem; }
+
+  /* ===== Machined buttons ============================================== */
+  .controls { display: flex; gap: 0.9rem; margin-top: 1.4rem; flex-wrap: wrap; }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    padding: 0.7rem 1.4rem; font: inherit; font-weight: 700; cursor: pointer;
+    border: 1px solid rgb(0 0 0 / 0.35); border-radius: 8px;
+    color: #1e2328; text-shadow: 0 1px 0 rgb(255 255 255 / 0.8);
+    background: linear-gradient(180deg, #e2e6ea, #c3c9cf);
+    box-shadow: 0 2px 3px rgb(0 0 0 / 0.35), inset 0 1px 0 rgb(255 255 255 / 0.9),
+                inset 0 -2px 3px rgb(0 0 0 / 0.18);
+    transition: transform 90ms ease, box-shadow 90ms ease;
+  }
+  .btn:hover { filter: brightness(1.03); }
+  .btn:active {
+    transform: translateY(1px);
+    box-shadow: 0 1px 1px rgb(0 0 0 / 0.3), inset 0 2px 4px rgb(0 0 0 / 0.28),
+                inset 0 -1px 0 rgb(255 255 255 / 0.5);
+  }
+  .btn:focus-visible { outline: 3px solid #1e2328; outline-offset: 2px; }
+  .btn--dark {
+    color: #fff; border-color: rgb(0 0 0 / 0.6);
+    text-shadow: 0 1px 1px rgb(0 0 0 / 0.9);
+    background: linear-gradient(180deg, #3e444c, #262b31);
+    box-shadow: 0 2px 3px rgb(0 0 0 / 0.35), inset 0 1px 0 rgb(255 255 255 / 0.18),
+                inset 0 -2px 3px rgb(0 0 0 / 0.5);
+  }
+  .btn--primary { position: relative; overflow: hidden; background: linear-gradient(180deg, #316f36, #234f26); color: #fff; text-shadow: 0 1px 1px rgb(0 0 0 / 0.6); }
+  .btn--primary::after {
+    content: ""; position: absolute; inset: 1px 1px 50% 1px; border-radius: inherit;
+    background: linear-gradient(180deg, rgb(255 255 255 / 0.45), rgb(255 255 255 / 0.08));
+    pointer-events: none;
+  }
+
+  .paper {
+    margin-top: 1.5rem; padding: 0.9rem 1.1rem; border-radius: 4px;
+    background: #efe9da; color: #1e2328;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.25);
+    font-size: 0.9rem; line-height: 1.5;
+  }
+
+  .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+  /* ===== Escape hatches ================================================ */
+  @media (prefers-contrast: more) {
+    .console, .btn, .paper, .skeuo-switch { background: Canvas; }
+    .btn, .paper, .skeuo-switch { border: 1px solid CanvasText !important; }
+    .console { border: 1px solid CanvasText; }
+    .screw { display: none; }
+  }
+  @media (forced-colors: active) {
+    .console, .btn, .paper, .skeuo-switch, .status-strip {
+      background: Canvas; color: CanvasText; box-shadow: none; text-shadow: none;
+      border: 1px solid CanvasText;
+    }
+    .btn--dark, .btn--primary { background: ButtonFace; color: ButtonText; }
+    .btn--primary::after { display: none; }
+    .led { forced-color-adjust: none; }
+    .btn:focus-visible, .skeuo-switch:focus-visible { outline: 3px solid Highlight; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .btn, .skeuo-switch__thumb { transition: none; }
+  }
+  @media (max-width: 480px) {
+    body { padding: 1rem; }
+    .console { padding: 1.5rem 1.2rem; }
+    .controls { gap: 0.6rem; }
+  }
+</style>
+</head>
+<body>
+  <main class="console" aria-labelledby="title">
+    <span class="screw screw--tl" aria-hidden="true"></span>
+    <span class="screw screw--tr" aria-hidden="true"></span>
+    <span class="screw screw--bl" aria-hidden="true"></span>
+    <span class="screw screw--br" aria-hidden="true"></span>
+
+    <h1 id="title">Studio Console</h1>
+    <p class="sub">Skeuomorphism reference build — hardware honesty, readable labels</p>
+
+    <!-- LEDs: color + label + position (never color alone — WCAG 1.4.1) -->
+    <div class="status-strip" role="status">
+      <span class="led-item"><span class="led" id="pwrLed"></span> PWR</span>
+      <span class="led-item"><span class="led led--red" id="recLed" data-off></span> REC</span>
+      <span class="led-item" style="margin-left:auto;">
+        <span class="switch-state"><span class="led" id="swLed" data-off></span> <span id="swText">OFF</span></span>
+      </span>
+    </div>
+
+    <!-- Mechanical switch: slide + LED + text state -->
+    <div class="switch-row">
+      <span class="switch-caption" id="swCaption">Input monitor</span>
+      <button class="skeuo-switch" id="sw" role="switch" aria-checked="false" aria-labelledby="swCaption">
+        <span class="skeuo-switch__track"><span class="skeuo-switch__thumb" id="swThumb"></span></span>
+      </button>
+    </div>
+
+    <div class="controls">
+      <button class="btn" type="button">Preset</button>
+      <button class="btn btn--dark" type="button">Mute</button>
+      <button class="btn btn--primary" type="button" id="rec">Record</button>
+    </div>
+
+    <p class="paper">
+      Every label on this panel passes AAA on its material: engraved ink on
+      brushed metal, white on dark machined parts. The texture lives on the
+      housing — never behind body text.
+    </p>
+  </main>
+
+  <script>
+    const sw = document.getElementById('sw'), thumb = document.getElementById('swThumb'),
+          swLed = document.getElementById('swLed'), swText = document.getElementById('swText'),
+          recLed = document.getElementById('recLed'), rec = document.getElementById('rec');
+    sw.addEventListener('click', () => {
+      const on = sw.getAttribute('aria-checked') !== 'true';
+      sw.setAttribute('aria-checked', String(on));
+      thumb.toggleAttribute('data-on', on);
+      swLed.toggleAttribute('data-off', !on);
+      swText.textContent = on ? 'ON' : 'OFF';
+    });
+    rec.addEventListener('click', () => {
+      const on = recLed.hasAttribute('data-off');
+      recLed.toggleAttribute('data-off', !on);
+      rec.firstChild.textContent = on ? 'Stop' : 'Record';
+    });
+  </script>
+</body>
+</html>

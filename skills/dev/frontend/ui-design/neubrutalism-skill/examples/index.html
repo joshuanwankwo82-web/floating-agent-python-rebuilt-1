@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SNACKBOX — neubrutalism skill demo</title>
+<style>
+  /* Condensed port of neubrutalism.css — self-contained, no network. */
+  :root {
+    --nb-ink: #0c0c0c; --nb-paper: #f4f1e8; --nb-muted: #43413a;
+    --nb-link: #1f3bd8; --nb-yellow: #ffe500; --nb-red: #ff4d2d;
+    --nb-teal: #00d3c1; --nb-lilac: #b7a6ff;
+    --nb-border-w: 3px; --nb-off: 6px; --nb-off-half: 3px; --nb-snap: 80ms;
+    --nb-font: system-ui, 'Archivo', 'Helvetica Neue', Arial, sans-serif;
+    --nb-mono: ui-monospace, 'Space Mono', Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--nb-paper); color: var(--nb-ink);
+    font-family: var(--nb-font); line-height: 1.5; }
+  a { color: var(--nb-link); text-decoration: underline; text-decoration-thickness: 2px; }
+  a:hover { background: var(--nb-yellow); color: var(--nb-ink); }
+  .nb-box { border: var(--nb-border-w) solid var(--nb-ink); border-radius: 0;
+    box-shadow: var(--nb-off) var(--nb-off) 0 0 var(--nb-ink); }
+  .nb-box--yellow { background: var(--nb-yellow); }
+  .nb-box--red { background: var(--nb-red); }
+  .nb-box--teal { background: var(--nb-teal); }
+  .nb-box--lilac { background: var(--nb-lilac); }
+  .nb-btn { display: inline-block; background: var(--nb-yellow);
+    border: var(--nb-border-w) solid var(--nb-ink); border-radius: 0;
+    box-shadow: var(--nb-off) var(--nb-off) 0 0 var(--nb-ink);
+    font: 700 1rem/1.2 var(--nb-font); padding: 13px 22px; cursor: pointer;
+    transition: transform var(--nb-snap) linear, box-shadow var(--nb-snap) linear; }
+  .nb-btn:hover { transform: translate(var(--nb-off-half), var(--nb-off-half));
+    box-shadow: var(--nb-off-half) var(--nb-off-half) 0 0 var(--nb-ink); }
+  .nb-btn:active { transform: translate(var(--nb-off), var(--nb-off));
+    box-shadow: 0 0 0 0 var(--nb-ink); }
+  .nb-btn--red { background: var(--nb-red); }
+  .nb-btn--ghost { background: var(--nb-paper); }
+  .nb-btn[aria-disabled="true"], .nb-btn:disabled { border-style: dashed;
+    box-shadow: none; cursor: not-allowed; transform: none; }
+  :is(a, button, input, [tabindex]):focus-visible { outline: 3px solid var(--nb-ink);
+    outline-offset: 3px; }
+  .nb-badge { display: inline-block; background: var(--nb-lilac);
+    border: var(--nb-border-w) solid var(--nb-ink); font: 700 0.72rem/1 var(--nb-mono);
+    text-transform: uppercase; letter-spacing: 0.1em; padding: 6px 10px; }
+  .nb-badge--red { background: var(--nb-red); }
+  .nb-topbar { background: var(--nb-ink); color: var(--nb-paper); padding: 18px 24px;
+    display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center;
+    justify-content: space-between; }
+  .nb-topbar strong { font-size: 1.5rem; font-weight: 900; letter-spacing: 0.02em; }
+  .nb-topbar span { font: 700 0.72rem/1 var(--nb-mono); text-transform: uppercase;
+    letter-spacing: 0.14em; }
+  .nb-sticker { display: inline-block; transform: rotate(-3deg);
+    font: 700 0.75rem/1 var(--nb-mono); text-transform: uppercase; padding: 8px 12px; }
+  .nb-wrap { max-width: 1060px; margin: 0 auto; padding: 44px 24px 56px; }
+  .nb-h1 { font-size: clamp(2.6rem, 7vw, 4.6rem); font-weight: 900;
+    line-height: 1.02; letter-spacing: -0.02em; margin: 0 0 18px; }
+  .nb-hl { background: var(--nb-yellow); border: var(--nb-border-w) solid var(--nb-ink);
+    box-shadow: var(--nb-off) var(--nb-off) 0 0 var(--nb-ink); padding: 0 12px; }
+  .nb-lede { max-width: 52ch; font-size: 1.15rem; color: var(--nb-muted); margin: 0 0 26px; }
+  .nb-row { display: flex; flex-wrap: wrap; gap: 18px; align-items: center; }
+  .nb-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 30px; margin: 30px 0 54px; }
+  @media (max-width: 760px) { .nb-cards { grid-template-columns: 1fr; } }
+  .nb-card { background: var(--nb-paper); padding: 0 0 20px; overflow: hidden; }
+  .nb-card__bar { background: var(--nb-yellow); border-bottom: var(--nb-border-w) solid var(--nb-ink);
+    font: 700 0.8rem/1 var(--nb-mono); text-transform: uppercase; letter-spacing: 0.08em;
+    padding: 10px 16px; margin: 0; }
+  .nb-card--red .nb-card__bar { background: var(--nb-red); }
+  .nb-card--teal .nb-card__bar { background: var(--nb-teal); }
+  .nb-card h3 { font-size: 1.3rem; font-weight: 800; margin: 16px 16px 8px; }
+  .nb-card p { color: var(--nb-muted); font-size: 0.95rem; margin: 0 16px; }
+  .nb-marquee { display: flex; overflow: hidden; gap: 1.5rem;
+    border-top: var(--nb-border-w) solid var(--nb-ink);
+    border-bottom: var(--nb-border-w) solid var(--nb-ink);
+    background: var(--nb-yellow); padding: 14px 0; }
+  .nb-marquee__track { display: flex; flex-shrink: 0; align-items: center;
+    gap: 1.5rem; animation: nb-marquee var(--nb-marquee-dur, 28s) linear infinite; }
+  .nb-marquee.is-paused .nb-marquee__track, .nb-marquee:hover .nb-marquee__track {
+    animation-play-state: paused; }
+  @keyframes nb-marquee { to { transform: translateX(-100%); } }
+  .nb-marquee__item { font: 700 0.85rem/1 var(--nb-mono); text-transform: uppercase;
+    letter-spacing: 0.12em; white-space: nowrap; }
+  .nb-panel { background: var(--nb-paper); padding: 26px; max-width: 34rem; }
+  .nb-field { display: grid; gap: 7px; }
+  .nb-field label { font: 700 0.8rem/1 var(--nb-mono); text-transform: uppercase; }
+  .nb-field input { background: var(--nb-paper); border: var(--nb-border-w) solid var(--nb-ink);
+    border-radius: 0; font: 400 1rem/1.2 var(--nb-font); padding: 12px 14px; }
+  .nb-field input[aria-invalid="true"] { border-style: dashed; }
+  .nb-field__error { background: var(--nb-red); border: var(--nb-border-w) solid var(--nb-ink);
+    font: 700 0.8rem/1.3 var(--nb-font); padding: 8px 12px; margin: 0; }
+  .nb-dark { background: var(--nb-ink); color: var(--nb-paper); padding: 40px 24px; }
+  .nb-dark .nb-btn { box-shadow: var(--nb-off) var(--nb-off) 0 0 var(--nb-paper); }
+  .nb-dark .nb-btn:hover { box-shadow: var(--nb-off-half) var(--nb-off-half) 0 0 var(--nb-paper); }
+  .nb-dark a { color: var(--nb-yellow); }
+  .nb-dark .nb-btn:focus-visible, .nb-dark :focus-visible { outline-color: var(--nb-paper); }
+  .nb-table { width: 100%; border-collapse: collapse; font-size: 0.92rem;
+    background: var(--nb-paper); }
+  .nb-table th, .nb-table td { border: var(--nb-border-w) solid var(--nb-ink);
+    padding: 10px 14px; text-align: left; }
+  .nb-table th { font: 700 0.75rem/1 var(--nb-mono); text-transform: uppercase; }
+  @media (prefers-reduced-motion: reduce) {
+    .nb-btn { transition: none; }
+    .nb-btn:hover { transform: none; }
+    .nb-marquee__track { animation: none; }
+  }
+  @media (forced-colors: active) {
+    .nb-box, .nb-btn, .nb-badge, .nb-field input, .nb-marquee, .nb-hl,
+    .nb-card, .nb-card__bar, .nb-table th, .nb-table td { box-shadow: none;
+      border-color: CanvasText; }
+    .nb-btn:hover { transform: translate(var(--nb-off-half), var(--nb-off-half)); }
+    .nb-btn:active { transform: translate(var(--nb-off), var(--nb-off)); }
+  }
+  @media (max-width: 480px) { :root { --nb-border-w: 2px; --nb-off: 3px;
+    --nb-off-half: 2px; } }
+</style>
+</head>
+<body>
+
+  <header class="nb-topbar">
+    <strong>SNACKBOX*</strong>
+    <span>*no blur · no radius · no apologies</span>
+    <span class="nb-box nb-box--lilac nb-sticker" aria-hidden="true">Est. 2021</span>
+  </header>
+
+  <main class="nb-wrap">
+    <p class="nb-badge">Skill 17 · Neubrutalism</p>
+    <h1 class="nb-h1">FLAT COLOR.<br><mark class="nb-hl">HARD SHADOWS.</mark><br>REAL PRESS.</h1>
+    <p class="nb-lede">Thick black borders, a shadow with zero blur, and a button
+      that physically pushes into its own ink. Underneath the swagger: measured
+      fills (ink passes on every ground), an ink focus ring, and states that
+      survive forced-colors mode.</p>
+    <div class="nb-row">
+      <button class="nb-btn" type="button">Shop the drop</button>
+      <button class="nb-btn nb-btn--ghost" type="button">Read the manifesto</button>
+      <button class="nb-btn nb-btn--red" type="button" aria-disabled="true">Sold out</button>
+      <a href="#table">The measured fills ↓</a>
+    </div>
+
+    <h2 style="font: 700 0.85rem/1 var(--nb-mono); text-transform: uppercase;
+      letter-spacing: 0.14em; margin: 44px 0 0">This week's boxes</h2>
+    <div class="nb-cards">
+      <article class="nb-box nb-card">
+        <p class="nb-card__bar">Best seller</p>
+        <h3>The Acid Box</h3>
+        <p>Ink on yellow measures 15.33:1. White would measure 1.28:1 — the per-fill
+          law keeps text ink on every ground.</p>
+      </article>
+      <article class="nb-box nb-card nb-card--teal">
+        <p class="nb-card__bar">New</p>
+        <h3>The Teal Box</h3>
+        <p>Ink on teal: 10.33:1. Same ink, different ground — every fill re-verified,
+          none re-colored.</p>
+      </article>
+      <article class="nb-box nb-card nb-card--red">
+        <p class="nb-card__bar">Tightest pass</p>
+        <h3>The Red Box</h3>
+        <p>Ink on red: 5.92:1 — the closest call in the palette and still AA.
+          White here is 3.31:1 and never ships.</p>
+      </article>
+    </div>
+  </main>
+
+  <div data-nb-marquee data-speed="22">
+    <span>Zero blur ★</span>
+    <span>Zero radius ★</span>
+    <span>One ink ★</span>
+    <span>Press 6px ★</span>
+    <span>Snap 80ms ★</span>
+    <span>Underlined links ★</span>
+  </div>
+
+  <section class="nb-wrap">
+    <div class="nb-box nb-panel">
+      <h2 style="margin: 0 0 6px; font-size: 1.5rem; font-weight: 800">Restock alert</h2>
+      <p style="color: var(--nb-muted); margin: 0 0 16px; font-size: 0.95rem">
+        The form is flush on the page; the error is a red chip with a word,
+        mirrored by a dashed border.</p>
+      <form class="nb-field" id="nb-form" novalidate>
+        <label for="nb-mail">Email</label>
+        <input id="nb-mail" type="email" autocomplete="email">
+        <p class="nb-field__error" id="nb-mail-error" hidden>Required — a real address, no vibe-coding</p>
+        <div class="nb-row" style="margin-top: 12px">
+          <button class="nb-btn" type="submit">Alert me</button>
+          <button class="nb-btn nb-btn--ghost" type="button" id="nb-pause"
+            aria-pressed="false">Pause ticker</button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <section class="nb-dark">
+    <div class="nb-wrap" style="padding: 0">
+      <h2 style="margin: 0 0 10px; font-size: 1.8rem; font-weight: 900">The dark ground</h2>
+      <p style="max-width: 54ch; margin: 0 0 20px">On ink, shadows misregister in
+        PAPER, not black. Yellow text replaces links (15.33:1) and the focus ring
+        flips to paper — the ring that fails nowhere, on either ground.</p>
+      <button class="nb-btn" type="button">Buy on dark</button>
+      <a href="#table" style="margin-left: 18px">Back to the table</a>
+    </div>
+  </section>
+
+  <section class="nb-wrap" id="table">
+    <h2 style="margin: 0 0 14px; font-size: 1.6rem; font-weight: 900">The measured fills</h2>
+    <table class="nb-table">
+      <tr><th>Fill</th><th>Ink #0c0c0c</th><th>White</th><th>Verdict</th></tr>
+      <tr><td>Yellow #ffe500</td><td>15.33:1</td><td>1.28:1</td><td>ink only</td></tr>
+      <tr><td>Teal #00d3c1</td><td>10.33:1</td><td>1.89:1</td><td>ink only</td></tr>
+      <tr><td>Lilac #b7a6ff</td><td>9.23:1</td><td>2.12:1</td><td>ink only</td></tr>
+      <tr><td>Red #ff4d2d</td><td>5.92:1</td><td>3.31:1</td><td>ink only</td></tr>
+      <tr><td>Ink #0c0c0c</td><td>—</td><td>17.32:1</td><td>white's only ground</td></tr>
+    </table>
+    <p style="max-width: 66ch; color: var(--nb-muted)">Laws: blur and spread are
+      always 0. Accent text on paper fails (yellow 1.13, red 2.93) — links use
+      #1f3bd8 at 6.95:1. Focus is the ink ring (≥5.92:1 on every ground). Press
+      translates the FULL offset while the shadow drops to zero — footprint
+      never changes. Forced colors delete the shadow; the border carries the
+      structure.</p>
+  </section>
+
+  <footer class="nb-topbar">
+    <strong style="font-size: 1rem">SNACKBOX*</strong>
+    <span>neubrutalism skill demo · borders do the work</span>
+  </footer>
+
+<script>
+  /* Inline driver: marquee build + pause toggle + honest form error. */
+  (function () {
+    'use strict';
+    function createNBMarquee(el, speed) {
+      var originals = Array.prototype.slice.call(el.children);
+      el.classList.add('nb-marquee');
+      el.textContent = '';
+      function buildTrack(hidden) {
+        var track = document.createElement('div');
+        track.className = 'nb-marquee__track';
+        if (hidden) { track.setAttribute('aria-hidden', 'true'); track.inert = true; }
+        originals.forEach(function (node) {
+          var item = document.createElement('div');
+          item.className = 'nb-marquee__item';
+          item.appendChild(node);
+          track.appendChild(item);
+        });
+        return track;
+      }
+      el.append(buildTrack(false), buildTrack(true));
+      el.style.setProperty('--nb-marquee-dur', speed + 's');
+      return {
+        pause: function () { el.classList.add('is-paused'); },
+        play: function () { el.classList.remove('is-paused'); },
+      };
+    }
+
+    var marqueeEl = document.querySelector('[data-nb-marquee]');
+    var marquee = createNBMarquee(marqueeEl, Number(marqueeEl.dataset.speed || 28));
+
+    var btn = document.getElementById('nb-pause');
+    btn.addEventListener('click', function () {
+      var paused = btn.getAttribute('aria-pressed') === 'true';
+      if (paused) { marquee.play(); } else { marquee.pause(); }
+      btn.setAttribute('aria-pressed', String(!paused));
+      btn.textContent = paused ? 'Pause ticker' : 'Resume ticker';
+    });
+
+    var form = document.getElementById('nb-form');
+    var mail = document.getElementById('nb-mail');
+    var err = document.getElementById('nb-mail-error');
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var bad = !mail.value || mail.value.indexOf('@') === -1;
+      err.hidden = !bad;
+      if (bad) { mail.setAttribute('aria-invalid', 'true'); mail.focus(); }
+      else { mail.removeAttribute('aria-invalid'); }
+    });
+  })();
+</script>
+</body>
+</html>

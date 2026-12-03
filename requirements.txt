@@ -1,0 +1,50 @@
+PySide6>=6.5
+customtkinter>=5.2.2,<6
+# Antialiased, interpreter-owned line icons in friday_chat.
+Pillow>=10.0
+google-genai>=0.3.0
+groq>=0.9.0
+mistralai>=1.0.0
+pyttsx3>=2.90
+kokoro-onnx>=0.6.1; python_version < "3.14"   # Friday's voice (setup_kokoro_voice.py)
+# Python 3.15+: ONNX Runtime has no build yet, so Kokoro runs on sherpa-onnx
+# (it brings its own) with espeak for pronunciation -- setup_kokoro_voice.py
+sherpa-onnx>=2.0.3; python_version >= "3.15"
+espeakng-loader>=0.2.4; python_version >= "3.15"
+phonemizer>=3.4.0; python_version >= "3.15"
+piper-tts>=1.8.0; python_version < "3.15"   # needs ONNX Runtime
+SpeechRecognition>=3.10.0
+PyAudio>=0.2.14; python_version < "3.13"
+PyAudioWPatch>=0.2.12.7; python_version >= "3.13"
+faster-whisper>=1.0.0; python_version < "3.15"   # needs ONNX Runtime
+numpy>=1.24
+# Quiet Video's deterministic local GIF/MP4 encoder (no AI provider).
+imageio>=2.34
+imageio-ffmpeg>=0.4.9
+# Real, vetted encryption (Fernet/AES) for memory.py's on-disk memory
+# folder -- not hand-rolled crypto.
+cryptography>=41.0
+tavily-python>=0.5.0
+# Used directly by settings_checks.py's check_generic_http -- the best-
+# effort reachability check for a custom/unintegrated AI provider added
+# through the Settings panel's "+ Add Model" button. Already pulled in
+# transitively by several packages above, but declared explicitly since
+# code here imports it by name.
+requests>=2.28
+google-api-python-client>=2.100.0
+google-auth-httplib2>=0.2.0
+google-auth-oauthlib>=1.2.0
+# Friday's Browser panel (friday_browser) and his browser_* tools run on
+# Qt WebEngine (Chromium inside Qt), which ships with the PySide6 wheel
+# above (the PySide6-Addons part) -- nothing else to install, and no
+# separate browser download. Playwright is no longer needed. The Browser
+# panel needs PySide6 6.9 or newer (every other panel works from 6.5).
+# On a bare Linux box, Chromium needs a few system libraries, e.g.
+#     sudo apt install libnss3 libxcomposite1 libxdamage1 libxrandr2 libxtst6 libxkbfile1 libasound2
+# Optional, Windows-only: lets type_in_app() actually type live into an
+# already-open Notepad window Friday opened via open_app(). Everything
+# else in app_panels.py (open/minimize/restore/close real apps) works
+# fine without this -- it's only needed for that one best-effort,
+# "type more text into something already open" feature; its absence is
+# detected and reported plainly rather than failing silently.
+pywinauto>=0.6.8; sys_platform == "win32"

@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Spatial UI — Reference Demo (Depth Deck)</title>
+<style>
+  /* Inline copy of examples/spatial.css (pattern-only values) so the demo
+     is dependency-free. Same camera chain, same tokens, same gates. */
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: #05070f; color: #eef2ff;
+  }
+
+  /* --- Stage: the void panels float in (horizon glow is behind ink:
+         ink-over-25%-glow measured 11.99:1) --- */
+  .space {
+    position: relative;
+    min-height: 100svh;
+    padding: clamp(2rem, 6vh, 4.5rem) clamp(1rem, 4vw, 3rem);
+    background:
+      radial-gradient(60rem 28rem at 50% 115%, rgb(110 168 255 / 0.25), transparent 70%),
+      radial-gradient(40rem 24rem at 85% -10%, rgb(37 99 235 / 0.1), transparent 70%),
+      #05070f;
+    overflow-x: clip; /* `clip` — not `hidden`, which would flatten the scene */
+  }
+  .page-head { max-width: 1080px; margin: 0 auto 1.6rem; }
+  .page-head h1 { font-size: 1.7rem; letter-spacing: -0.02em; }
+  .page-head p  { color: #a8b3cf; margin-top: 0.4rem; line-height: 1.6; max-width: 62ch; }
+
+  /* --- Camera chain: viewport(perspective) > scene(preserve-3d + tilt) --- */
+  .space__viewport {
+    perspective: 1200px;
+    perspective-origin: 50% 35%;
+    max-width: 1080px; margin-inline: auto;
+  }
+  .space__scene {
+    transform-style: preserve-3d;
+    transform: rotateX(var(--tilt-y, 0deg)) rotateY(var(--tilt-x, 0deg));
+    transition: transform 300ms ease-out;
+    display: grid; gap: 20px;
+  }
+
+  /* --- Depth layers: far -40 / mid 40 / near 80 / hero 120 --- */
+  .space__layer { transform-style: preserve-3d; }
+  .space__layer--far  { transform: translateZ(-40px); }
+  .space__layer--mid  { transform: translateZ(40px); }
+  .space__layer--near { transform: translateZ(80px); }
+  .space__layer--hero { transform: translateZ(120px); }
+
+  /* --- Floating panels --- */
+  .space__panel {
+    position: relative;
+    border-radius: 20px; padding: 28px;
+    background: #151a26; border: 1px solid rgb(255 255 255 / 0.08);
+    box-shadow: 0 24px 48px rgb(0 0 0 / 0.35), 0 4px 12px rgb(0 0 0 / 0.3);
+    transition: transform 200ms ease-out, box-shadow 200ms ease-out;
+  }
+  .space__panel:hover, .space__panel:focus-within {
+    transform: translateZ(24px);
+    box-shadow: 0 32px 64px rgb(0 0 0 / 0.4), 0 8px 20px rgb(0 0 0 / 0.32),
+                0 0 32px rgb(110 168 255 / 0.18);
+  }
+  .space__title { font-size: 1.45rem; font-weight: 700; letter-spacing: -0.02em; margin: 0 0 0.5rem; }
+  .space__body  { font-size: 1rem; line-height: 1.6; color: #a8b3cf; margin: 0; }
+  .space__stat  { font-size: 2.6rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1; }
+  .space__stat-label { font-size: 0.85rem; color: #a8b3cf; font-weight: 600; margin-top: 0.4rem; }
+  .space__cta {
+    display: inline-block; margin-top: 1rem; padding: 0.75rem 1.4rem;
+    border-radius: 999px; background: #2563eb; color: #ffffff;
+    font-weight: 700; text-decoration: none; min-height: 44px; line-height: 1.2;
+  }
+  .space__cta:hover { text-decoration: underline; }
+  .space__quote { font-size: 1.15rem; font-weight: 600; line-height: 1.5; letter-spacing: -0.01em; }
+
+  /* --- Media volume (clipped INSIDE the panel — safe flattening) --- */
+  .space__media { position: relative; border-radius: 12px; overflow: hidden; min-height: 220px; }
+  .space__media-fill {
+    position: absolute; inset: 0;
+    background:
+      radial-gradient(30rem 18rem at 70% 20%, rgb(37 99 235 / 0.45), transparent 65%),
+      linear-gradient(160deg, #10131d, #05070f);
+  }
+  .space__media-cap {
+    position: absolute; inset: auto 0 0 0;
+    padding: 18px 28px; color: #ffffff; font-weight: 600;
+    background: linear-gradient(180deg, transparent, rgb(0 0 0 / 0.55) 55%);
+  }
+
+  /* --- Focus --- */
+  .space__panel a:focus-visible, .space__cta:focus-visible {
+    outline: 3px solid #6ea8ff; outline-offset: 3px;
+  }
+
+  /* --- Light scheme --- */
+  @media (prefers-color-scheme: light) {
+    body { background: #eef1f8; color: #101528; }
+    .space {
+      background:
+        radial-gradient(60rem 28rem at 50% 115%, rgb(29 78 216 / 0.12), transparent 70%),
+        radial-gradient(40rem 24rem at 85% -10%, rgb(37 99 235 / 0.08), transparent 70%),
+        #eef1f8;
+    }
+    .page-head p { color: #5a6478; }
+    .space__panel { background: #ffffff; border-color: rgb(15 23 42 / 0.08);
+                    box-shadow: 0 24px 48px rgb(15 23 42 / 0.12), 0 4px 12px rgb(15 23 42 / 0.08); }
+    .space__panel:hover, .space__panel:focus-within {
+      box-shadow: 0 32px 64px rgb(15 23 42 / 0.16), 0 8px 20px rgb(15 23 42 / 0.1),
+                  0 0 32px rgb(29 78 216 / 0.12);
+    }
+    .space__body, .space__stat-label { color: #5a6478; }
+    .space__cta { background: #1d4ed8; }
+    .space__media-fill { background: radial-gradient(30rem 18rem at 70% 20%, rgb(29 78 216 / 0.35), transparent 65%), linear-gradient(160deg, #ffffff, #dfe6f5); }
+    .space__media-cap { color: #101528; background: linear-gradient(180deg, transparent, rgb(255 255 255 / 0.85) 55%); }
+    .space__panel a:focus-visible, .space__cta:focus-visible { outline-color: #1d4ed8; }
+  }
+
+  /* --- Motion consent (WCAG 2.3.3): JS gate + CSS gate, belt and braces --- */
+  @media (prefers-reduced-motion: reduce) {
+    .space__scene { transform: none; transition: none; }
+    .space__panel { transition: none; }
+    .space__panel:hover, .space__panel:focus-within { transform: none; }
+  }
+  @media (prefers-contrast: more) {
+    .space__panel { border: 1px solid currentColor; }
+    .space__media-cap { background: rgb(0 0 0 / 0.85); }
+  }
+  @media (forced-colors: active) {
+    .space { background: Canvas; }
+    .space__panel { background: Canvas; border: 1px solid CanvasText; box-shadow: none; }
+    .space__media-fill { display: none; }
+    .space__media-cap { background: rgb(0 0 0 / 0.85); forced-color-adjust: none; }
+    .space__panel a:focus-visible, .space__cta:focus-visible { outline: 3px solid Highlight; }
+  }
+
+  /* --- Responsive: depth budget halves, then the scene flattens --- */
+  @media (max-width: 900px) {
+    .space__layer--far  { transform: translateZ(-20px); }
+    .space__layer--mid  { transform: translateZ(20px); }
+    .space__layer--near { transform: translateZ(40px); }
+    .space__layer--hero { transform: translateZ(60px); }
+  }
+  @media (max-width: 640px) {
+    .space__viewport { perspective: none; }
+    .space__scene { transform: none; transition: none; }
+    .space__layer--far, .space__layer--mid,
+    .space__layer--near, .space__layer--hero { transform: none; }
+    .space__panel:hover, .space__panel:focus-within { transform: none; }
+  }
+</style>
+</head>
+<body>
+  <div class="space">
+    <header class="page-head">
+      <h1>Depth with a purpose</h1>
+      <p>
+        A spatial deck: one perspective viewport, one tilting rig, and panels
+        placed at measured depths — hero nearest, context mid, media far.
+        Move the pointer to feel the rig (it disables itself when your OS asks
+        for reduced motion).
+      </p>
+    </header>
+
+    <!-- Cells are authored in READING ORDER (hero -> stat -> media -> quote).
+         Depth rearranges the EYES only; DOM order is the tab/speech order. -->
+    <main>
+      <div class="space__viewport">
+        <div class="space__scene" id="scene" aria-label="Product highlights">
+
+          <div class="space__layer space__layer--hero">
+            <article class="space__panel">
+              <h2 class="space__title">Your workspace, unwrapped into space</h2>
+              <p class="space__body">
+                The hero layer sits nearest the viewer and carries the primary
+                message — one idea, front plane, no tilt tricks on body text.
+              </p>
+              <a class="space__cta" href="#">Enter the demo</a>
+            </article>
+          </div>
+
+          <div class="space__layer space__layer--mid">
+            <article class="space__panel">
+              <p class="space__stat">120&nbsp;fps</p>
+              <p class="space__stat-label">compositor-driven parallax, no reflow</p>
+            </article>
+          </div>
+
+          <div class="space__layer space__layer--far">
+            <figure class="space__panel space__media">
+              <div class="space__media-fill" role="img" aria-label="Rendered environment backdrop"></div>
+              <figcaption class="space__media-cap">
+                The far layer recedes — backdrop media only, never body text.
+              </figcaption>
+            </figure>
+          </div>
+
+          <div class="space__layer space__layer--near">
+            <blockquote class="space__panel">
+              <p class="space__quote">
+                "Depth is meaning: the closest layer earns the closest reading."
+              </p>
+            </blockquote>
+          </div>
+
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    // Pointer parallax — the consent-gated part (WCAG 2.3.3):
+    // runs only for fine pointers AND when prefers-reduced-motion is off.
+    (function () {
+      var scene = document.getElementById('scene');
+      if (!scene) return;
+      var motionOK = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      window.matchMedia('(prefers-reduced-motion: reduce)')
+        .addEventListener('change', function (e) { motionOK = !e.matches; reset(); });
+      var frame = 0;
+      function reset() {
+        cancelAnimationFrame(frame);
+        scene.style.setProperty('--tilt-x', '0deg');
+        scene.style.setProperty('--tilt-y', '0deg');
+      }
+      scene.parentElement.addEventListener('pointermove', function (e) {
+        if (!motionOK || e.pointerType !== 'mouse') return;
+        var rect = scene.parentElement.getBoundingClientRect();
+        var nx = (e.clientX - rect.left) / rect.width * 2 - 1;
+        var ny = (e.clientY - rect.top) / rect.height * 2 - 1;
+        cancelAnimationFrame(frame);
+        frame = requestAnimationFrame(function () {
+          var cx = Math.max(-1, Math.min(1, nx));   // comfort clamp: ±3deg
+          var cy = Math.max(-1, Math.min(1, ny));
+          scene.style.setProperty('--tilt-x', (cx * 3).toFixed(2) + 'deg');
+          scene.style.setProperty('--tilt-y', (cy * -3).toFixed(2) + 'deg');
+        });
+      });
+      scene.parentElement.addEventListener('pointerleave', reset);
+    })();
+  </script>
+</body>
+</html>

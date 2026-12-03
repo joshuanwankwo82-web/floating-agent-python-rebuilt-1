@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Minimalism — Reference Demo (Less, But Better)</title>
+<style>
+  /* Inline copy of examples/minimal.css (pattern-only values) so the demo
+     is dependency-free. Same grey ladder, same field pattern, same floors. */
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", Inter, Roboto, sans-serif;
+    font-size: 1rem; line-height: 1.6;
+    color: #111111; background: #ffffff;
+    -webkit-font-smoothing: antialiased;
+  }
+  .measure { max-width: 62ch; }
+  .muted { color: #595959; }          /* AAA grey — NOT the #999999 trap */
+  .stack > * + * { margin-block-start: 1.5rem; }
+  .stack-lg > * + * { margin-block-start: 4rem; }
+
+  .section {
+    padding-block: clamp(4rem, 10vh, 6rem);
+    padding-inline: clamp(1rem, 6vw, 2rem);
+  }
+  .section--alt { background: #fafafa; }
+  .wrap { max-width: 60rem; margin-inline: auto; }
+
+  h1, h2, h3 { font-weight: 600; letter-spacing: -0.02em; line-height: 1.15; }
+  h1 { font-size: clamp(2.25rem, 6vw, 3.052rem); }
+  h2 { font-size: 1.953rem; }
+  h3 { font-size: 1.563rem; }
+  h1 + p, h2 + p { margin-block-start: 1rem; }
+
+  a { color: #0066cc; text-decoration: underline; text-underline-offset: 3px; }
+  a:hover { text-decoration-thickness: 2px; }
+
+  .site-head {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 1.5rem;
+    padding: 1rem clamp(1rem, 6vw, 2rem);
+    border-block-end: 1px solid #e5e5e5;
+  }
+  .site-head nav { display: flex; gap: 1.5rem; flex-wrap: wrap; }
+  .site-head nav a { color: #111111; text-decoration: none; padding-block: 0.5rem; }
+  .site-head nav a:hover { text-decoration: underline; text-underline-offset: 3px; }
+  .brand { font-weight: 700; letter-spacing: -0.02em; }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-height: 44px;
+    padding: 0.6rem 1.4rem;
+    font: inherit; font-weight: 600;
+    border-radius: 2px; text-decoration: none; cursor: pointer;
+    transition: background-color 150ms ease;
+  }
+  .btn--primary { background: #111111; color: #ffffff; border: 1px solid #111111; }
+  .btn--primary:hover { background: #2d2d2d; }
+  .btn--secondary { background: transparent; color: #111111; border: 1px solid #767676; }
+  .btn--secondary:hover { background: #fafafa; }
+  .btn-row { display: flex; gap: 1rem; flex-wrap: wrap; }
+
+  .field { display: grid; gap: 0.5rem; max-width: 26rem; }
+  .field label { font-weight: 600; }
+  .field .hint { font-size: 0.875rem; color: #595959; }
+  .field input {
+    font: inherit; color: #111111; background: #ffffff;
+    border: 1px solid #767676;      /* 4.54:1 — above the 3:1 UI floor */
+    border-radius: 2px; padding: 0.7rem 0.9rem; min-height: 44px;
+  }
+  .field input::placeholder { color: #767676; opacity: 1; } /* Firefox dims by default */
+
+  .icon-btn {
+    position: relative;
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 44px; height: 44px;
+    background: transparent; color: #111111;
+    border: 1px solid #767676; border-radius: 2px; cursor: pointer;
+  }
+  .icon-btn:hover { background: #fafafa; }
+  .icon-btn::after {
+    content: attr(data-tip);
+    position: absolute; top: calc(100% + 6px); left: 50%;
+    translate: -50% 0;
+    background: #111111; color: #ffffff;
+    font-size: 0.875rem; font-weight: 500;
+    padding: 0.25rem 0.6rem; border-radius: 2px;
+    white-space: nowrap;
+    opacity: 0; pointer-events: none;
+    transition: opacity 150ms ease;
+  }
+  .icon-btn:hover::after,
+  .icon-btn:focus-visible::after { opacity: 1; }
+
+  .sr-only {
+    position: absolute; width: 1px; height: 1px;
+    padding: 0; margin: -1px; overflow: hidden;
+    clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+  }
+
+  :is(a, button, input):focus-visible {
+    outline: 2px solid #0066cc;     /* 5.57:1 */
+    outline-offset: 2px; border-radius: 2px;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    body { color: #ededed; background: #0a0a0a; }
+    .muted { color: #a3a3a3; }
+    .section--alt { background: #141414; }
+    .site-head { border-block-end-color: #262626; }
+    .site-head nav a { color: #ededed; }
+    a { color: #7ab8ff; }
+    .btn--primary { background: #ededed; color: #0a0a0a; border-color: #ededed; }
+    .btn--primary:hover { background: #d6d6d6; }
+    .btn--secondary { color: #ededed; border-color: #6e6e6e; }
+    .btn--secondary:hover { background: #141414; }
+    .field label { color: #ededed; }
+    .field .hint { color: #a3a3a3; }
+    .field input { color: #ededed; background: #141414; border-color: #6e6e6e; }
+    .field input::placeholder { color: #a0a0a0; }
+    .icon-btn { color: #ededed; border-color: #6e6e6e; }
+    .icon-btn:hover { background: #141414; }
+    .icon-btn::after { background: #ededed; color: #0a0a0a; }
+    :is(a, button, input):focus-visible { outline-color: #7ab8ff; } /* 9.55:1 */
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none; }
+  }
+  @media (prefers-contrast: more) {
+    .site-head { border-block-end-color: currentColor; }
+    .section--alt { background: transparent; }
+    .btn--secondary, .field input, .icon-btn { border-color: currentColor; }
+  }
+  @media (forced-colors: active) {
+    .btn--primary { background: ButtonText; color: ButtonFace; border-color: ButtonText; }
+    .btn--secondary { border-color: ButtonBorder; color: ButtonText; }
+    .field input { border-color: ButtonBorder; background: Field; color: FieldText; }
+    :is(a, button, input):focus-visible { outline: 3px solid Highlight; }
+  }
+
+  @media (max-width: 640px) {
+    .site-head { flex-direction: column; align-items: flex-start; }
+    .stack-lg > * + * { margin-block-start: 2rem; }
+  }
+</style>
+</head>
+<body>
+  <header class="site-head">
+    <span class="brand">Mn.</span>
+    <nav aria-label="Primary">
+      <a href="#">Work</a>
+      <a href="#">Studio</a>
+      <a href="#">Journal</a>
+      <a href="#">Contact</a>
+    </nav>
+  </header>
+
+  <main>
+    <!-- Hero: whitespace as structure — one message, one action,
+         secondary text at the AAA grey. Nothing else. -->
+    <section class="section">
+      <div class="stack-lg">
+        <h1>Less, but better.</h1>
+        <p class="measure muted">
+          Whitespace is structure, not leftover. Hierarchy comes from size,
+          weight, and position — never from removing labels, borders, or
+          information. Remove the unnecessary; never the necessary.
+        </p>
+        <div class="btn-row">
+          <a class="btn btn--primary" href="#">Start a project</a>
+          <a class="btn btn--secondary" href="#">See the work</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- The form: visible persistent labels (SC 3.3.2), placeholders as
+         format hints at a measured grey, borders above the 3:1 UI floor. -->
+    <section class="section section--alt">
+      <div class="wrap stack-lg">
+        <h2>Start here</h2>
+        <form class="stack" aria-label="Contact">
+          <div class="field">
+            <label for="name">Name</label>
+            <input id="name" name="name" type="text" autocomplete="name" />
+          </div>
+          <div class="field">
+            <label for="email">Email</label>
+            <span class="hint" id="email-hint">Format: name@example.com</span>
+            <input
+              id="email" name="email" type="email" autocomplete="email"
+              placeholder="name@example.com" aria-describedby="email-hint"
+            />
+          </div>
+          <div class="field">
+            <label for="due">Start date</label>
+            <span class="hint" id="due-hint">Format: dd/mm/yyyy</span>
+            <input
+              id="due" name="due" type="text" inputmode="numeric"
+              placeholder="dd/mm/yyyy" aria-describedby="due-hint"
+            />
+          </div>
+          <div class="btn-row">
+            <button type="submit" class="btn btn--primary">Send inquiry</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- Icon buttons: named via sr-only + aria-label, tooltip on
+         hover AND focus, 44px targets. -->
+    <section class="section">
+      <div class="wrap stack">
+        <h3>Quiet controls, loud names</h3>
+        <div class="btn-row">
+          <button type="button" class="icon-btn" data-tip="Copy link" aria-label="Copy link">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="1"/><path d="M5 15V4a1 1 0 0 1 1-1h10"/></svg>
+          </button>
+          <button type="button" class="icon-btn" data-tip="Download" aria-label="Download">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 21h16"/></svg>
+          </button>
+          <button type="button" class="icon-btn" data-tip="Delete draft" aria-label="Delete draft">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m-8 0 1 13h8l1-13"/></svg>
+          </button>
+        </div>
+        <p class="measure muted">
+          An icon with no name is invisible to a screen reader and untargetable
+          by voice control. The tooltip is a bonus for sighted users; the
+          accessible name is the requirement.
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="section section--alt">
+    <div class="wrap">
+      <p class="measure muted">Minimalism is a discipline, not an absence. Set by the 8pt grid, a 1.25 type scale, and a grey ladder that passes.</p>
+    </div>
+  </footer>
+</body>
+</html>

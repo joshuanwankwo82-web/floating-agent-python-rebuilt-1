@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Claymorphism — Reference Demo</title>
+<style>
+  /* ===== Page: tinted pastel (pure #fff would erase the glow) ========== */
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    min-height: 100vh;
+    display: grid; place-items: center;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    color: #2d3557;
+    background: #f3e8ff;
+    padding: 2rem;
+  }
+
+  /* ===== Clay recipe: 3-layer shadow (outer + 2 inset, hue-matched) ==== */
+  .clay {
+    background: #ffffff;
+    color: #2d3557;
+    border: 0;
+    border-radius: 28px;
+    box-shadow:
+      0 24px 48px rgb(76 29 149 / 0.30),
+      inset -10px -10px 22px rgb(76 29 149 / 0.28),
+      inset 10px 10px 22px rgb(255 255 255 / 0.75);
+  }
+
+  /* ===== Onboarding card =============================================== */
+  .signup { max-width: 400px; padding: 2.4rem; text-align: center; }
+  .signup .badge {
+    display: inline-block; background: #c9b6ff; padding: 0.4rem 1.1rem;
+    border-radius: 999px; font-size: 0.85rem; font-weight: 800;
+    box-shadow:
+      0 6px 14px rgb(76 29 149 / 0.30),
+      inset -4px -4px 8px rgb(76 29 149 / 0.28),
+      inset 4px 4px 8px rgb(255 255 255 / 0.75);
+  }
+  .signup h1 { font-size: 1.5rem; margin: 1rem 0 0.4rem; }
+  .signup p  { line-height: 1.55; font-weight: 500; }
+
+  .field {
+    width: 100%; margin-top: 1.2rem; padding: 0.9rem 1.2rem;
+    border: 0; border-radius: 18px; font: inherit; color: inherit;
+    background: #f3e8ff;
+    box-shadow:
+      inset -6px -6px 12px rgb(76 29 149 / 0.22),
+      inset 6px 6px 12px rgb(255 255 255 / 0.9);
+  }
+  .field:focus-visible { outline: 3px solid #4338ca; outline-offset: 3px; }
+
+  .actions { display: flex; gap: 0.9rem; margin-top: 1.4rem; justify-content: center; }
+
+  /* Buttons: smaller depth, press = squash */
+  .btn {
+    padding: 0.85rem 1.7rem; font: inherit; font-weight: 800; cursor: pointer;
+    border-radius: 18px;
+    box-shadow:
+      0 12px 24px rgb(76 29 149 / 0.30),
+      inset -6px -6px 12px rgb(76 29 149 / 0.28),
+      inset 6px 6px 12px rgb(255 255 255 / 0.75);
+    transition: transform 140ms ease, box-shadow 140ms ease;
+  }
+  .btn:hover  { transform: translateY(-2px); }
+  .btn:active {
+    transform: translateY(0); transition-duration: 60ms;
+    box-shadow:
+      0 4px 12px rgb(76 29 149 / 0.30),
+      inset -6px -6px 12px rgb(76 29 149 / 0.40),
+      inset 6px 3px 12px rgb(255 255 255 / 0.35);
+  }
+  .btn--ghost { background: #c9b6ff; color: #2d3557; }
+  .btn--cta   { background: #4f46e5; color: #ffffff; }  /* 6.29:1 with white */
+  .btn:focus-visible { outline: 3px solid #4338ca; outline-offset: 3px; }
+
+  /* ===== Escape hatches ================================================ */
+  @media (prefers-contrast: more) {
+    .clay, .btn, .badge, .field { box-shadow: 0 2px 6px rgb(76 29 149 / 0.4); }
+    .clay, .btn, .badge { border: 1px solid #2d3557; }
+    .field { border: 1px solid #2d3557; }
+  }
+  @media (forced-colors: active) {
+    .clay, .btn, .badge, .field { background: Canvas; border: 1px solid CanvasText; box-shadow: none; }
+    .btn--cta { background: ButtonFace; color: ButtonText; }
+    .btn:focus-visible, .field:focus-visible { outline: 3px solid Highlight; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .btn { transition: none; }
+    .btn:hover, .btn:active { transform: none; }
+  }
+
+  @media (max-width: 480px) {
+    body { padding: 1rem; }
+    .signup { padding: 1.6rem; }
+    .actions { flex-direction: column; }
+  }
+</style>
+</head>
+<body>
+  <main class="clay signup">
+    <span class="badge">New</span>
+    <h1>Savings, but make it soft</h1>
+    <p>
+      Claymorphism floats a colored shape above the page with one outer shadow
+      and two inner shadows — light at the top-left, darker at the bottom-right.
+      Text stays dark ink on clay; never white on pastel.
+    </p>
+    <input class="field" type="text" placeholder="Your nickname" aria-label="Your nickname" />
+    <div class="actions">
+      <button class="btn btn--ghost" type="button">Maybe later</button>
+      <button class="btn btn--cta" type="button">Get started</button>
+    </div>
+  </main>
+</body>
+</html>

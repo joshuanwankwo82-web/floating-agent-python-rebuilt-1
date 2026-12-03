@@ -1,0 +1,231 @@
+/* ============================================================================
+   neubrutalism.css — Skill #17: Neubrutalism / Brutalism
+   Thick black borders, hard offset shadows (zero blur), flat saturated fills,
+   and a press that physically pushes the control into its own shadow.
+
+   Four measured laws this file encodes:
+   1. THE PER-FILL LAW: ink #0c0c0c passes on EVERY ground (5.92–15.33:1);
+      white passes ONLY on ink (17.32:1) and fails on every acid fill
+      (1.28–3.31:1). One text color across all fills — ink — and never
+      white-on-acid. Accent as TEXT on paper fails (yellow 1.13, red 2.93);
+      links/kickers use the dark accent ink #1f3bd8 (6.95:1).
+   2. THE FOCUS LAW: the canon's accent-colored focus ring fails non-text
+      contrast on fills (blue-on-red 2.37:1). The focus outline is INK —
+      3px solid, offset 3px — which passes on every ground (5.92–17.32:1).
+   3. THE PRESS LAW: hover translates halfway into the shadow, active
+      translates the FULL offset while the shadow drops to zero — footprint
+      never changes, so nothing reflows. Motion snaps (80ms linear), never eases.
+   4. THE SHADOW-CARRIES-NO-STATE LAW: box-shadow is deleted by forced-colors
+      mode — depth may decorate, but state and structure must survive in the
+      border and the underline. Links are underlined BY DEFAULT.
+   ========================================================================== */
+
+/* --- 1. Tokens: paper, ink, acid fills (every pair measured) ---------------- */
+:root {
+  --nb-ink: #0c0c0c;            /* text + borders + shadows; on paper 17.32:1 */
+  --nb-paper: #f4f1e8;          /* ground; ink on it 17.32:1 */
+  --nb-muted: #43413a;          /* meta text; 9.04:1 on paper */
+  --nb-link: #1f3bd8;           /* accent INK for text on paper: 6.95:1 */
+
+  --nb-yellow: #ffe500;         /* ink on it 15.33:1 — primary acid */
+  --nb-red: #ff4d2d;            /* ink on it 5.92:1 — the tightest pass */
+  --nb-teal: #00d3c1;           /* ink on it 10.33:1 */
+  --nb-lilac: #b7a6ff;          /* ink on it 9.23:1 */
+
+  --nb-border-w: 3px;           /* 2–4px canon; shrinks at ≤480px */
+  --nb-off: 6px;                /* THE shadow offset — blur is always 0 */
+  --nb-off-half: 3px;
+  --nb-snap: 80ms;              /* linear. Snap, never ease */
+
+  --nb-font: system-ui, 'Archivo', 'Helvetica Neue', Arial, sans-serif;
+  --nb-mono: ui-monospace, 'Space Mono', Menlo, Consolas, monospace;
+}
+
+/* --- 2. The ground ---------------------------------------------------------- */
+.nb {
+  background: var(--nb-paper);
+  color: var(--nb-ink);
+  font-family: var(--nb-font);
+  line-height: 1.5;
+}
+.nb a {
+  color: var(--nb-link);                       /* 6.95:1 — the ONLY accent that
+                                                  may be text on paper */
+  text-decoration: underline;                  /* law 4: underline by default */
+  text-decoration-thickness: 2px;
+}
+.nb a:hover { background: var(--nb-yellow); color: var(--nb-ink); }
+
+/* Dark ground: ink surface, paper text, shadows misregister in paper */
+.nb--dark {
+  background: var(--nb-ink);
+  color: var(--nb-paper);
+}
+.nb--dark .nb-box { box-shadow: var(--nb-off) var(--nb-off) 0 0 var(--nb-paper); }
+.nb--dark .nb-btn:hover { box-shadow: var(--nb-off-half) var(--nb-off-half) 0 0 var(--nb-paper); }
+.nb--dark a { color: var(--nb-yellow); }       /* yellow on ink 15.33:1 */
+.nb--dark .nb-btn:focus-visible,
+.nb--dark .nb-box:focus-visible { outline-color: var(--nb-paper); }
+
+/* --- 3. THE BOX: the one primitive every component reuses ------------------- */
+/*    The hard shadow formula: [X] [Y] 0 0 [color] — blur and spread are
+      zero. ANY blur breaks the style (the generator canon). */
+.nb-box {
+  border: var(--nb-border-w) solid var(--nb-ink);
+  border-radius: 0;
+  box-shadow: var(--nb-off) var(--nb-off) 0 0 var(--nb-ink);
+}
+.nb-box--yellow { background: var(--nb-yellow); }
+.nb-box--red    { background: var(--nb-red); }
+.nb-box--teal   { background: var(--nb-teal); }
+.nb-box--lilac  { background: var(--nb-lilac); }
+.nb-box--paper  { background: var(--nb-paper); }
+
+/* --- 4. THE PRESS LAW: the button pushes into its own shadow ---------------- */
+/*    Hover: halfway in. Active: fully in, shadow zero. The footprint is
+      IDENTICAL in all three states — the shadow absorbs the displacement. */
+.nb-btn {
+  display: inline-block;
+  background: var(--nb-yellow);
+  border: var(--nb-border-w) solid var(--nb-ink);
+  border-radius: 0;
+  box-shadow: var(--nb-off) var(--nb-off) 0 0 var(--nb-ink);
+  font: 700 1rem/1.2 var(--nb-font);
+  padding: 13px 22px;               /* + borders ≥ 24×24 target (2.5.8) */
+  cursor: pointer;
+  transition: transform var(--nb-snap) linear, box-shadow var(--nb-snap) linear;
+}
+.nb-btn:hover {
+  transform: translate(var(--nb-off-half), var(--nb-off-half));
+  box-shadow: var(--nb-off-half) var(--nb-off-half) 0 0 var(--nb-ink);
+}
+.nb-btn:active {
+  transform: translate(var(--nb-off), var(--nb-off));
+  box-shadow: 0 0 0 0 var(--nb-ink);   /* pressed flush — footprint unchanged */
+}
+.nb-btn--red   { background: var(--nb-red); }
+.nb-btn--ghost { background: var(--nb-paper); }
+.nb-btn[aria-disabled="true"], .nb-btn:disabled {
+  border-style: dashed;                /* state survives without color alone */
+  box-shadow: none;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* --- 5. THE FOCUS LAW: ink ring, offset, on every ground -------------------- */
+/*    Measured: ink ≥ 5.92:1 on every fill incl. red; the canon's accent
+      ring (blue) fails on red at 2.37:1. Offset keeps the ring outside the
+      border so thick borders never swallow it (WCAG 2.4.7). */
+.nb :is(a, button, input, [tabindex]):focus-visible {
+  outline: 3px solid var(--nb-ink);
+  outline-offset: 3px;
+}
+
+/* --- 6. Cards, bars, badges ------------------------------------------------- */
+.nb-card { background: var(--nb-paper); padding: 0 0 20px; overflow: hidden; }
+.nb-card__bar {
+  background: var(--nb-yellow);
+  border-bottom: var(--nb-border-w) solid var(--nb-ink);
+  font: 700 0.8rem/1 var(--nb-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  padding: 10px 16px;
+}
+.nb-card--red .nb-card__bar { background: var(--nb-red); }
+.nb-card--teal .nb-card__bar { background: var(--nb-teal); }
+.nb-card h3 { font-size: 1.3rem; font-weight: 800; margin: 16px 16px 8px; }
+.nb-card p { color: var(--nb-muted); font-size: 0.95rem; margin: 0 16px; }
+
+.nb-badge {
+  display: inline-block;
+  background: var(--nb-lilac);
+  border: var(--nb-border-w) solid var(--nb-ink);
+  font: 700 0.72rem/1 var(--nb-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  padding: 6px 10px;
+}
+.nb-badge--red { background: var(--nb-red); }
+
+/* --- 7. Fields: flush on the page, honest errors ---------------------------- */
+.nb-field { display: grid; gap: 7px; max-width: 30rem; }
+.nb-field label { font: 700 0.8rem/1 var(--nb-mono); text-transform: uppercase; }
+.nb-field input {
+  background: var(--nb-paper);
+  border: var(--nb-border-w) solid var(--nb-ink);
+  border-radius: 0;
+  font: 400 1rem/1.2 var(--nb-font);
+  padding: 12px 14px;
+}
+.nb-field__error {
+  background: var(--nb-red);
+  border: var(--nb-border-w) solid var(--nb-ink);
+  font: 700 0.8rem/1.3 var(--nb-font);
+  padding: 8px 12px;
+  margin: 0;
+}
+.nb-field input[aria-invalid="true"] { border-style: dashed; }
+
+/* --- 8. THE MARQUEE: two tracks, the dup is aria-hidden + inert -------------- */
+/*    The wrapper carries the same gap as the items, so the seam between the
+      two tracks is indistinguishable from item spacing (corpus pattern). */
+.nb-marquee {
+  display: flex;
+  overflow: hidden;
+  gap: 1.5rem;
+  border-top: var(--nb-border-w) solid var(--nb-ink);
+  border-bottom: var(--nb-border-w) solid var(--nb-ink);
+  background: var(--nb-yellow);
+  padding: 14px 0;
+}
+.nb-marquee__track {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 1.5rem;
+  animation: nb-marquee var(--nb-marquee-dur, 28s) linear infinite;
+}
+.nb-marquee.is-paused .nb-marquee__track,
+.nb-marquee:hover .nb-marquee__track {
+  animation-play-state: paused;
+}
+.nb-marquee--no-hover-pause:hover .nb-marquee__track {
+  animation-play-state: running;      /* explicit opt-out of hover pause */
+}
+@keyframes nb-marquee { to { transform: translateX(-100%); } }
+.nb-marquee__item {
+  font: 700 0.85rem/1 var(--nb-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  white-space: nowrap;
+}
+
+/* --- 9. Stickers: rotated chips, pure decoration ----------------------------- */
+.nb-sticker {
+  display: inline-block;
+  transform: rotate(-3deg);
+  font: 700 0.75rem/1 var(--nb-mono);
+  text-transform: uppercase;
+  padding: 8px 12px;
+}
+
+/* --- 10. Escape hatches ------------------------------------------------------ */
+@media (prefers-reduced-motion: reduce) {
+  .nb-btn, .nb-box { transition: none; }
+  .nb-btn:hover { transform: none; }     /* keep the shadow, skip the shove */
+  .nb-marquee__track { animation: none; }
+}
+@media (forced-colors: active) {
+  /* Shadows are deleted by forced colors — the border now carries ALL
+     structure (law 4). Press states still translate; state also survives
+     in the dashed disabled border and the underline. */
+  .nb-box, .nb-btn, .nb-badge, .nb-field input, .nb-marquee {
+    box-shadow: none;
+    border-color: CanvasText;
+  }
+  .nb-btn:hover { transform: translate(var(--nb-off-half), var(--nb-off-half)); }
+  .nb-btn:active { transform: translate(var(--nb-off), var(--nb-off)); }
+}
+@media (max-width: 480px) {
+  :root { --nb-border-w: 2px; --nb-off: 3px; --nb-off-half: 2px; }
+}

@@ -1,0 +1,291 @@
+/* ==========================================================================
+   aurora.css — Aurora UI: luminous gradient fields behind calm content
+   --------------------------------------------------------------------------
+   THE TREND (verified, SKILL.md): Stripe's 2020 landing page dropped animated
+   mesh gradients and "that Stripe look" flooded SaaS; Linear made it an
+   identity; mesh gradients existed in Illustrator for decades but CSS
+   couldn't reproduce them until stacked radial-gradient approximations,
+   Josh Comeau's gradient-animation writing, and CSS Houdini @property
+   (animating custom properties, hence color stops) opened the door. By 2023
+   the trend matured: SLOW won — 8-12s+ cycles, restraint over the frantic
+   early shifting. Era: 2020s Modern. Motion: expressive but ambient.
+
+   THE RECIPE (superdesign.dev canon + measured patches, SKILL.md):
+   1. The dark base is MANDATORY: aurora over white dies. Stage #05010f.
+   2. 3-4 radial-gradient blooms — indigo #6366f1, teal #2dd4bf,
+      pink #ec4899, violet #8b5cf6. CAP AT 4 HUES or it muddies to brown.
+   3. Motion (optional): ONE conic-gradient layer, blur(80px) saturate(1.4)
+      — blur melts the stops, saturate keeps them from going gray — drifting
+      on slow keyframes. Or blob layers: blur applied ONCE to a static
+      gradient, transform-only drift ("never background-position — that
+      repaints every frame"; the blurred texture rasterizes once and slides
+      at 60fps — the performance contract).
+   4. THE WORST-SPOT LAW (WCAG 1.4.3): gradients have uneven color
+      distribution — test the LOWEST-contrast spot under the text, never
+      the average. The canon's rgba(10,8,20,0.55) glass panel passes white
+      (6.91:1 over the teal bloom) but FAILS muted body text (3.09:1) —
+      the measured patch is alpha 0.70: muted worst-case 4.76:1, white
+      10.65:1, and even a white-hot blob core passes (7.68:1).
+   5. Aurora is an ACCENT BACKDROP, not a content surface: heroes only —
+      never behind tables, forms, or long-form reading (that lives on
+      panels or plain sections).
+   6. THE MOTION LAW: ambient drift is still motion — @media
+      (prefers-reduced-motion: reduce) freezes everything (the static
+      blooms ARE the flat design); a visible Pause-drift toggle is the
+      beyond-AAA user control; hue-rotate cycles are the slowest layer
+      (44s) so they read as weather, not strobing.
+   ========================================================================== */
+
+/* --- 1. Tokens: the 4-hue night palette (measured, SKILL.md table) --------- */
+:root {
+  --aur-stage: #05010f;               /* ink 18.95:1 — the mandatory dark base */
+  --aur-indigo: rgba(99, 102, 241, 0.55);   /* 4.62:1 stage boundary          */
+  --aur-teal: rgba(45, 212, 191, 0.45);     /* 11.09:1 — the brightest bloom  */
+  --aur-pink: rgba(236, 72, 153, 0.40);     /* 5.85:1                         */
+  --aur-violet: rgba(139, 92, 246, 0.45);   /* 4.87:1                         */
+  --aur-ink: #f4f5fa;
+  --aur-muted: #a7acc9;               /* 9.22:1 stage; 4.76:1 worst panel     */
+  --aur-panel: rgba(10, 8, 20, 0.70); /* THE measured patch (canon said 0.55) */
+  --aur-panel-line: rgba(255, 255, 255, 0.12);
+  --aur-action: #3d5af1;              /* white 5.34:1; boundary 3.86:1 ✓      */
+  --aur-focus: #ffd166;               /* focus 14.31:1                        */
+  --aur-headline-grad: linear-gradient(92deg, #7dd3fc, #a78bfa 55%, #f472b6);
+  --aur-drift: 26s;                   /* blob drift cycle (slow wins)         */
+  --aur-conic-drift: 18s;
+  --aur-hue-cycle: 44s;               /* weather, not strobe                  */
+  --aur-blur: 70px;
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    /* DAWN variant: pastel blooms at 10-30% opacity on a pale stage —
+       full-strength aurora over light backgrounds dies (canon). */
+    --aur-stage: #eef0f8;             /* ink 15.85:1                          */
+    --aur-indigo: rgba(99, 102, 241, 0.14);
+    --aur-teal: rgba(45, 212, 191, 0.14);
+    --aur-pink: rgba(236, 72, 153, 0.10);
+    --aur-violet: rgba(139, 92, 246, 0.12);
+    --aur-ink: #14161f;
+    --aur-muted: #4d5366;             /* 6.72:1                               */
+    --aur-panel: rgba(255, 255, 255, 0.78);  /* ink 16.6+:1 worst-case        */
+    --aur-panel-line: rgba(20, 22, 31, 0.10);
+    --aur-action: #ffd166;            /* dark ink on it 13.48:1               */
+    --aur-focus: #8a5a00;             /* focus 5.21:1                         */
+    --aur-headline-grad: linear-gradient(92deg, #0e7490, #6d28d9 55%, #be185d);
+    --aur-blur: 56px;
+  }
+}
+
+/* --- 2. The stage: dark base + static blooms (the flat design too) ----------
+   background-color is the fallback AND the reduced-motion state; the four
+   radial blooms are painted once, never animated. */
+.aur {
+  position: relative;
+  overflow: clip;
+  min-height: 100svh;
+  background-color: var(--aur-stage); /* fallback: always readable without art */
+  background-image:
+    radial-gradient(40% 50% at 20% 30%, var(--aur-indigo) 0%, transparent 70%),
+    radial-gradient(45% 55% at 75% 25%, var(--aur-teal) 0%, transparent 70%),
+    radial-gradient(50% 60% at 60% 75%, var(--aur-pink) 0%, transparent 70%),
+    radial-gradient(40% 50% at 30% 80%, var(--aur-violet) 0%, transparent 70%);
+  color: var(--aur-ink);
+}
+
+/* --- 3. The moving layers: blobs + conic ribbon (decorative) -----------------
+   Blobs: blur applied ONCE here — only transform animates afterwards
+   (the performance contract). The sky wrapper carries the slow hue cycle. */
+.aur__sky {
+  position: absolute;
+  inset: -12%;
+  pointer-events: none;               /* art never intercepts clicks/focus    */
+  filter: hue-rotate(0deg);
+  animation: aur-hue var(--aur-hue-cycle) linear infinite;
+}
+.aur__blob {
+  position: absolute;
+  width: 55vmax;
+  height: 55vmax;
+  border-radius: 50%;
+  filter: blur(var(--aur-blur));      /* rasterized once, then slid           */
+  mix-blend-mode: screen;             /* light on dark                        */
+  will-change: transform;
+}
+.aur__blob--indigo {
+  background: radial-gradient(circle at 50% 50%, var(--aur-indigo) 0%, transparent 65%);
+  top: -8%; left: -10%;
+  animation: aur-drift-a var(--aur-drift) ease-in-out infinite alternate;
+}
+.aur__blob--teal {
+  background: radial-gradient(circle at 50% 50%, var(--aur-teal) 0%, transparent 65%);
+  top: 6%; right: -14%;
+  animation: aur-drift-b calc(var(--aur-drift) * 1.3) ease-in-out infinite alternate;
+}
+.aur__blob--pink {
+  background: radial-gradient(circle at 50% 50%, var(--aur-pink) 0%, transparent 65%);
+  bottom: -18%; left: 18%;
+  animation: aur-drift-c calc(var(--aur-drift) * 0.8) ease-in-out infinite alternate;
+}
+/* The conic ribbon: blur(80px) saturate(1.4) melts the stops into light. */
+.aur__conic {
+  position: absolute;
+  inset: -20%;
+  background: conic-gradient(
+    from 120deg at 50% 30%,
+    #3a29ff, #2dd4bf, #ec4899, #8b5cf6, #3a29ff
+  );
+  filter: blur(80px) saturate(1.4);
+  opacity: 0.55;
+  animation: aur-sweep var(--aur-conic-drift) ease-in-out infinite alternate;
+  will-change: transform;
+}
+@keyframes aur-drift-a {
+  from { transform: translate3d(-6%, -4%, 0) scale(1); }
+  to   { transform: translate3d(9%, 6%, 0) scale(1.16); }
+}
+@keyframes aur-drift-b {
+  from { transform: translate3d(7%, 3%, 0) scale(1.1); }
+  to   { transform: translate3d(-5%, 8%, 0) scale(0.94); }
+}
+@keyframes aur-drift-c {
+  from { transform: translate3d(3%, -6%, 0) scale(0.96); }
+  to   { transform: translate3d(-8%, 5%, 0) scale(1.12); }
+}
+@keyframes aur-sweep {
+  from { transform: translate3d(-4%, -2%, 0) rotate(0deg); }
+  to   { transform: translate3d(4%, 3%, 0) rotate(8deg); }
+}
+@keyframes aur-hue { from { filter: hue-rotate(0deg); } to { filter: hue-rotate(360deg); } }
+
+/* --- 4. The grain: one SVG turbulence tile, overlaid once -------------------- */
+.aur__grain {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.05;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* --- 5. The glass panel: where text lives (the worst-spot law) ----------------
+   THE MEASURED PATCH: alpha 0.70 — muted body text survives the teal bloom
+   at 4.76:1; the canon's 0.55 failed it at 3.09:1. Never animate
+   backdrop-filter (the series law) — the panel itself never moves.       */
+.aur__panel {
+  position: relative;
+  z-index: 2;
+  background: var(--aur-panel);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  border: 1px solid var(--aur-panel-line);
+  border-radius: 18px;
+  padding: clamp(1.5rem, 4vw, 2.5rem);
+  max-width: 62rem;
+  color: var(--aur-ink);
+}
+.aur__panel p { color: var(--aur-muted); line-height: 1.65; max-width: 62ch; }
+
+/* --- 6. The gradient headline: clip:text with a readable fallback ------------ */
+.aur__headline {
+  margin: 0 0 0.6rem;
+  font-size: clamp(2.2rem, 6.5vw, 4rem);
+  letter-spacing: -0.02em;
+  line-height: 1.08;
+  font-weight: 800;
+  color: var(--aur-ink);              /* the readable fallback, always set   */
+}
+@supports ((-webkit-background-clip: text) or (background-clip: text)) {
+  .aur__headline {
+    background-image: var(--aur-headline-grad);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    /* every stop passes 4.5:1 on the dark stage (SKILL.md table) */
+  }
+}
+
+/* --- 7. Content plane + controls ---------------------------------------------- */
+.aur__stage-content {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  gap: 1.25rem;
+  align-content: center;
+  justify-items: start;
+  min-height: 100svh;
+  padding: clamp(3rem, 10vh, 6rem) clamp(1.25rem, 5vw, 3.5rem);
+  max-width: 68rem;
+  margin-inline: auto;
+}
+.aur__controls {
+  display: flex; align-items: center; gap: 0.8rem; flex-wrap: wrap;
+  margin-top: 0.4rem;
+}
+.aur__btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 44px; min-width: 44px;
+  padding: 0.55rem 1.3rem;
+  font: inherit; font-weight: 700;
+  color: #ffffff;                     /* 5.34:1 on the action fill            */
+  background: var(--aur-action);
+  border: 1px solid transparent;
+  border-radius: 10px; cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+.aur__btn:hover { border-color: currentColor; }
+.aur__btn[aria-pressed="true"] { border-color: var(--aur-focus); }
+.aur__hint { font-size: 0.85rem; color: var(--aur-muted); }
+.aur__field {
+  display: grid; gap: 0.4rem; width: min(100%, 24rem);
+}
+.aur__field label { font-weight: 600; font-size: 0.9rem; }
+.aur__field input {
+  font: inherit; color: var(--aur-ink);
+  background: var(--aur-panel);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  border: 1px solid var(--aur-panel-line);
+  border-radius: 10px; padding: 0.7rem 0.9rem;
+}
+.aur__field input:focus-visible { outline: 3px solid var(--aur-focus); outline-offset: 2px; }
+
+/* --- 8. The pause control (2.3.3 beyond-AAA: motion is user-stoppable) --------- */
+.aur.is-paused .aur__sky,
+.aur.is-paused .aur__blob,
+.aur.is-paused .aur__conic {
+  animation-play-state: paused;
+}
+
+/* --- 9. Focus + escape hatches --------------------------------------------------- */
+.aur :is(a, button):focus-visible {
+  outline: 3px solid var(--aur-focus);  /* dark 14.31:1 / light 5.21:1       */
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* The static blooms ARE the flat design: freeze every moving layer. */
+  .aur__sky, .aur__blob, .aur__conic { animation: none !important; }
+  .aur__sky { filter: none; }
+}
+
+@media (prefers-contrast: more) {
+  .aur__panel { background: var(--aur-stage); border-color: var(--aur-ink); }
+  .aur__panel p, .aur__hint { color: var(--aur-ink); }
+  .aur__grain { display: none; }
+}
+
+@media (forced-colors: active) {
+  .aur { background: Canvas; color: CanvasText; }
+  .aur__blob, .aur__conic, .aur__grain { display: none; }
+  .aur__panel { background: Canvas; border: 1px solid CanvasText; backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .aur__headline { color: CanvasText; background-image: none; }
+  .aur__btn { background: ButtonFace; color: ButtonText; border-color: ButtonBorder; }
+  .aur :is(a, button):focus-visible { outline: 3px solid Highlight; }
+}
+
+/* --- 10. Mobile: halve the blur (GPU memory), keep the scene ---------------------- */
+@media (max-width: 640px) {
+  .aur__blob { width: 70vmax; height: 70vmax; }
+  .aur__conic { filter: blur(48px) saturate(1.3); }
+  .aur__stage-content { min-height: 88svh; }
+}

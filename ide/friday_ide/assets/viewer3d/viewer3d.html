@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Friday 3D viewer</title>
+<style>
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+    background: #2b3240; font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+  }
+  #stage {
+    width: 100%; height: 100%;
+    background: radial-gradient(circle at 50% 42%, #4a5568 0%, #2d3545 58%, #1d232e 100%);
+    transition: background 0.18s ease;
+  }
+  body[data-preset="daylight"] #stage {
+    background: radial-gradient(circle at 50% 42%, #f8fafc 0%, #dbe4ef 62%, #94a3b8 100%);
+  }
+  body[data-preset="dark"] #stage {
+    background: radial-gradient(circle at 50% 42%, #323949 0%, #1b202a 65%, #11141b 100%);
+  }
+  #toolbar {
+    position: fixed; right: 12px; top: 10px; z-index: 10;
+    display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+    padding: 5px 8px; border-radius: 8px;
+    background: rgba(18, 22, 30, 0.78);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    backdrop-filter: blur(8px);
+    color: #e2e8f0; font-size: 11px; user-select: none;
+  }
+  body[data-preset="daylight"] #toolbar {
+    background: rgba(25, 32, 44, 0.82);
+  }
+  .tb-btn {
+    appearance: none; border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(255, 255, 255, 0.06); color: #e2e8f0;
+    padding: 3px 8px; border-radius: 5px; font-size: 11px;
+    cursor: pointer; line-height: 1.3;
+  }
+  .tb-btn:hover { background: rgba(255, 255, 255, 0.15); }
+  .tb-btn.active {
+    background: #3d8bfd; border-color: #60a5fa; color: #ffffff; font-weight: 600;
+  }
+  .tb-sep {
+    width: 1px; height: 14px; background: rgba(255, 255, 255, 0.16); margin: 0 2px;
+  }
+  .tb-exp {
+    display: inline-flex; align-items: center; gap: 5px; color: #cbd5e1;
+  }
+  #exposure {
+    width: 72px; accent-color: #3d8bfd; cursor: pointer; margin: 0;
+  }
+  #expVal {
+    min-width: 30px; text-align: right; font-variant-numeric: tabular-nums; color: #f1f5f9;
+  }
+  #hint {
+    position: fixed; left: 12px; bottom: 8px; color: rgba(255, 255, 255, 0.62);
+    font-size: 11px; user-select: none; pointer-events: none;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+  }
+  body[data-preset="daylight"] #hint {
+    color: rgba(15, 23, 42, 0.72); text-shadow: none;
+  }
+  #spinner {
+    position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    color: #e2e8f0; font-size: 13px; letter-spacing: 0.3px;
+    padding: 8px 14px; border-radius: 6px;
+    background: rgba(15, 20, 28, 0.72);
+  }
+</style>
+<script src="three.min.js"></script>
+<script src="GLTFLoader.js"></script>
+<script src="fflate.min.js"></script>
+<script src="FBXLoader.js"></script>
+<script src="OBJLoader.js"></script>
+<script src="OrbitControls.js"></script>
+</head>
+<body data-preset="studio">
+<div id="stage"></div>
+<div id="toolbar">
+  <button class="tb-btn active" data-preset-btn="studio" title="Balanced studio softbox lighting">Studio</button>
+  <button class="tb-btn" data-preset-btn="daylight" title="Bright daylight cyclorama backdrop">Daylight</button>
+  <button class="tb-btn" data-preset-btn="dark" title="High-contrast dark showroom with rim lighting">Dark</button>
+  <span class="tb-sep"></span>
+  <label class="tb-exp" title="Adjust 3D light brightness / exposure">
+    <span>&#9728;</span>
+    <input id="exposure" type="range" min="0.5" max="3.0" step="0.05" value="1.45">
+    <span id="expVal">1.45&times;</span>
+  </label>
+  <span class="tb-sep"></span>
+  <button class="tb-btn active" id="btnGrid" title="Toggle floor grid">Grid</button>
+  <button class="tb-btn" id="btnWire" title="Toggle wireframe overlay">Wire</button>
+  <button class="tb-btn" id="btnReset" title="Reset camera framing">Reset</button>
+</div>
+<div id="spinner">Loading 3D model&hellip;</div>
+<div id="hint">left-drag to rotate &middot; wheel to zoom &middot; right-drag to pan</div>
+<script>
+"use strict";
+/* Friday's 3D viewer page. Params: model (file url), name, bg (css color).
+   Reports to the IDE through window.__V3D__ = {status, format, parts, error, name, lighting}. */
+(function () {
+  var out = {
+    status: "loading",
+    format: "",
+    parts: 0,
+    error: "",
+    name: "",
+    lighting: {
+      preset: "studio",
+      exposure: 1.45,
+      hasEnvironment: false,
+      lightCount: 0,
+      scaledMaxDim: 0
+    }
+  };
+  window.__V3D__ = out;
+
+  var q = {};
+  location.search.replace(/^\?/, "").split("&").forEach(function (kv) {
+    var i = kv.indexOf("=");
+    if (i > 0) q[kv.slice(0, i)] = decodeURIComponent(kv.slice(i + 1));
+  });
+  var modelUrl = q.model || "";
+  var name = (q.name || "model").toLowerCase();
+  var ext = name.split(".").pop();
+  out.name = q.name || "";
+
+  var stage = document.getElementById("stage");
+  var spinner = document.getElementById("spinner");
+
+  if (!modelUrl) {
+    out.status = "error"; out.error = "no model given";
+    spinner.textContent = "No model."; return;
+  }
+  if (!(ext === "glb" || ext === "gltf" || ext === "fbx" || ext === "obj")) {
+    out.status = "error"; out.error = "unsupported format: " + ext;
+    spinner.textContent = out.error; return;
+  }
+  out.format = ext.toUpperCase();
+
+  var scene = new THREE.Scene();
+  var camera = new THREE.PerspectiveCamera(
+      45, stage.clientWidth / Math.max(1, stage.clientHeight), 0.01, 500);
+  camera.position.set(2.9, 2.05, 4.1);
+
+  // ---- Multi-directional studio rig + camera headlamp ----------------------
+  var ambientLight = new THREE.AmbientLight(0xffffff, 1.15);
+  scene.add(ambientLight);
+
+  var hemiLight = new THREE.HemisphereLight(0xf8fbff, 0x6b778c, 1.55);
+  hemiLight.position.set(0, 12, 0);
+  scene.add(hemiLight);
+
+  var keyLight = new THREE.DirectionalLight(0xfffaf2, 2.2);
+  keyLight.position.set(6, 10, 8);
+  scene.add(keyLight);
+
+  var fillLight = new THREE.DirectionalLight(0xdbeafe, 1.35);
+  fillLight.position.set(-7, 5, 5);
+  scene.add(fillLight);
+
+  var rimLight = new THREE.DirectionalLight(0xf0f7ff, 1.25);
+  rimLight.position.set(0, 6, -9);
+  scene.add(rimLight);
+
+  var underLight = new THREE.DirectionalLight(0xe2e8f0, 0.65);
+  underLight.position.set(0, -8, 3);
+  scene.add(underLight);
+
+  // Headlamp rides on the camera so whatever face the user orbits toward is lit
+  var headLight = new THREE.DirectionalLight(0xffffff, 0.9);
+  headLight.position.set(0.5, 0.8, 1.2);
+  camera.add(headLight);
+  scene.add(camera);
+
+  out.lighting.lightCount = 7;
+
+  // Subtle studio reference grid (repositions automatically to the model base)
+  var grid = new THREE.GridHelper(6, 16, 0x94a3b8, 0x64748b);
+  if (Array.isArray(grid.material)) {
+    grid.material.forEach(function (m) { m.transparent = true; m.opacity = 0.34; });
+  } else if (grid.material) {
+    grid.material.transparent = true;
+    grid.material.opacity = 0.34;
+  }
+  grid.position.y = -1.3;
+  scene.add(grid);
+
+  var renderer = null, controls = null, mixer = null, currentRoot = null;
+  var wireframeOn = false;
+  var clock = new THREE.Clock();
+
+  var PRESETS = {
+    studio:   { exp: 1.45, amb: 1.15, hemi: 1.55, key: 2.20, fill: 1.35, rim: 1.25, head: 0.90, gridOp: 0.34 },
+    daylight: { exp: 1.65, amb: 1.40, hemi: 1.85, key: 2.45, fill: 1.55, rim: 1.10, head: 0.95, gridOp: 0.42 },
+    dark:     { exp: 1.55, amb: 1.00, hemi: 1.35, key: 2.30, fill: 1.25, rim: 1.65, head: 1.00, gridOp: 0.28 }
+  };
+
+  function buildStudioEnvironment( targetRenderer ) {
+    // Offline procedural softbox environment so PBR / metallic GLB & glTF
+    // materials reflect bright studio panels instead of black void.
+    try {
+      var pmrem = new THREE.PMREMGenerator(targetRenderer);
+      pmrem.compileEquirectangularShader();
+      var envScene = new THREE.Scene();
+
+      // Enclosing bright-neutral studio dome
+      var dome = new THREE.Mesh(
+        new THREE.SphereGeometry(28, 32, 16),
+        new THREE.MeshBasicMaterial({ color: 0x526075, side: THREE.BackSide })
+      );
+      envScene.add(dome);
+
+      function addPanel(color, w, h, x, y, z, rx, ry, rz) {
+        var panel = new THREE.Mesh(
+          new THREE.PlaneGeometry(w, h),
+          new THREE.MeshBasicMaterial({ color: color, side: THREE.DoubleSide })
+        );
+        panel.position.set(x, y, z);
+        panel.rotation.set(rx || 0, ry || 0, rz || 0);
+        envScene.add(panel);
+      }
+
+      // Overhead softbox, warm key panel, cool fill panel, back rim & floor bounce
+      addPanel(0xffffff, 22, 22,  0,  15,   0,  Math.PI / 2, 0, 0);
+      addPanel(0xfff9f0, 18, 14, 12,   7,  12,  0, -Math.PI / 4, 0);
+      addPanel(0xdbeafe, 18, 14,-13,   6,  10,  0,  Math.PI / 4, 0);
+      addPanel(0xeef6ff, 20, 12,  0,   7, -15,  0, 0, 0);
+      addPanel(0x94a3b8, 26, 26,  0, -14,   0, -Math.PI / 2, 0, 0);
+
+      var envRT = pmrem.fromScene(envScene, 0.04);
+      scene.environment = envRT.texture;
+      pmrem.dispose();
+      out.lighting.hasEnvironment = true;
+    } catch (e) {
+      out.lighting.hasEnvironment = false;
+    }
+  }
+
+  function applyExposure(val) {
+    var num = Math.max(0.4, Math.min(3.5, parseFloat(val) || 1.45));
+    out.lighting.exposure = num;
+    if (renderer) renderer.toneMappingExposure = num;
+    var slider = document.getElementById("exposure");
+    var label = document.getElementById("expVal");
+    if (slider && Math.abs(parseFloat(slider.value) - num) > 0.001) slider.value = String(num);
+    if (label) label.innerHTML = num.toFixed(2) + "&times;";
+  }
+
+  function applyPreset(name) {
+    var p = PRESETS[name] || PRESETS.studio;
+    document.body.setAttribute("data-preset", name);
+    out.lighting.preset = name;
+    ambientLight.intensity = p.amb;
+    hemiLight.intensity = p.hemi;
+    keyLight.intensity = p.key;
+    fillLight.intensity = p.fill;
+    rimLight.intensity = p.rim;
+    headLight.intensity = p.head;
+    if (Array.isArray(grid.material)) {
+      grid.material.forEach(function (m) { m.opacity = p.gridOp; });
+    } else if (grid.material) {
+      grid.material.opacity = p.gridOp;
+    }
+    applyExposure(p.exp);
+    var btns = document.querySelectorAll("[data-preset-btn]");
+    for (var i = 0; i < btns.length; i++) {
+      btns[i].classList.toggle("active", btns[i].getAttribute("data-preset-btn") === name);
+    }
+  }
+
+  function resetCamera() {
+    if (!controls) return;
+    camera.near = 0.01;
+    camera.far = 500;
+    camera.position.set(2.9, 2.05, 4.1);
+    camera.updateProjectionMatrix();
+    controls.target.set(0, 0, 0);
+    controls.minDistance = 0.25;
+    controls.maxDistance = 40;
+    controls.update();
+  }
+
+  // Wire toolbar controls
+  (function bindToolbar() {
+    var presetBtns = document.querySelectorAll("[data-preset-btn]");
+    for (var i = 0; i < presetBtns.length; i++) {
+      presetBtns[i].addEventListener("click", function () {
+        applyPreset(this.getAttribute("data-preset-btn"));
+      });
+    }
+    var expSlider = document.getElementById("exposure");
+    if (expSlider) {
+      expSlider.addEventListener("input", function () { applyExposure(this.value); });
+    }
+    var btnGrid = document.getElementById("btnGrid");
+    if (btnGrid) {
+      btnGrid.addEventListener("click", function () {
+        grid.visible = !grid.visible;
+        btnGrid.classList.toggle("active", grid.visible);
+      });
+    }
+    var btnWire = document.getElementById("btnWire");
+    if (btnWire) {
+      btnWire.addEventListener("click", function () {
+        wireframeOn = !wireframeOn;
+        btnWire.classList.toggle("active", wireframeOn);
+        if (currentRoot) {
+          currentRoot.traverse(function (o) {
+            if (!(o.isMesh || o.isSkinnedMesh) || !o.material) return;
+            var mats = Array.isArray(o.material) ? o.material : [o.material];
+            mats.forEach(function (m) { if (m) m.wireframe = wireframeOn; });
+          });
+        }
+      });
+    }
+    var btnReset = document.getElementById("btnReset");
+    if (btnReset) {
+      btnReset.addEventListener("click", resetCamera);
+    }
+  })();
+
+  function fail(msg) {
+    out.status = "error"; out.error = String(msg);
+    spinner.style.display = "block";
+    spinner.textContent = "Can't open this model: " + out.error;
+  }
+
+  function frame() {
+    requestAnimationFrame(frame);
+    if (!renderer || !controls) return;
+    if (mixer) mixer.update(clock.getDelta());
+    controls.update();
+    renderer.render(scene, camera);
+  }
+  frame();
+
+  // WebGL contexts can take a few tries to come up on software rasterizers
+  // (and on GPUs waking from sleep) -- retry instead of failing outright.
+  (function makeRenderer(attempt) {
+    try {
+      renderer = new THREE.WebGLRenderer({
+        antialias: true,
+        alpha: true,
+        preserveDrawingBuffer: true
+      });
+    } catch (e) { renderer = null; }
+    if (!renderer && attempt < 6) {
+      spinner.textContent = "Starting WebGL… (try " + (attempt + 1) + ")";
+      setTimeout(function () { makeRenderer(attempt + 1); }, 400);
+      return;
+    }
+    if (!renderer) {
+      out.status = "error"; out.error = "WebGL could not start";
+      spinner.textContent = out.error;
+      return;
+    }
+    renderer.setPixelRatio(window.devicePixelRatio || 1);
+    renderer.setSize(stage.clientWidth, stage.clientHeight);
+    renderer.setClearColor(0x000000, 0);
+    if (THREE.sRGBEncoding) renderer.outputEncoding = THREE.sRGBEncoding;
+    if (THREE.ACESFilmicToneMapping) renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = out.lighting.exposure;
+    stage.appendChild(renderer.domElement);
+
+    buildStudioEnvironment(renderer);
+
+    controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.08;
+
+    spinner.textContent = "Loading 3D model…";
+    load();   // render surface ready -- only now fetch the model
+  })(0);
+
+  function upgradeMaterial(m) {
+    if (!m) {
+      return new THREE.MeshStandardMaterial({
+        color: 0xd8dee9,
+        roughness: 0.45,
+        metalness: 0.1,
+        side: THREE.DoubleSide
+      });
+    }
+    // Render both sides so thin / inverted-winding FBX, OBJ & CAD shells stay visible
+    if (m.side === undefined || m.side === THREE.FrontSide) {
+      m.side = THREE.DoubleSide;
+    }
+    if (m.map && THREE.sRGBEncoding && m.map.encoding !== THREE.sRGBEncoding) {
+      m.map.encoding = THREE.sRGBEncoding;
+      m.map.needsUpdate = true;
+    }
+    if (m.emissiveMap && THREE.sRGBEncoding && m.emissiveMap.encoding !== THREE.sRGBEncoding) {
+      m.emissiveMap.encoding = THREE.sRGBEncoding;
+      m.emissiveMap.needsUpdate = true;
+    }
+    if ("envMapIntensity" in m && (m.envMapIntensity === undefined || m.envMapIntensity < 1.25)) {
+      m.envMapIntensity = 1.35;
+    }
+    m.wireframe = wireframeOn;
+    m.needsUpdate = true;
+    return m;
+  }
+
+  function adopt(object, parts) {
+    // Ensure every mesh has vertex normals and studio-friendly materials
+    var meshCount = 0;
+    object.traverse(function (o) {
+      if (o.isMesh || o.isSkinnedMesh) {
+        meshCount += 1;
+        o.frustumCulled = false;
+        if (o.geometry && !o.geometry.attributes.normal) {
+          try { o.geometry.computeVertexNormals(); } catch (e) {}
+        }
+        if (Array.isArray(o.material)) {
+          o.material = o.material.map(upgradeMaterial);
+        } else {
+          o.material = upgradeMaterial(o.material);
+        }
+      }
+    });
+
+    object.updateMatrixWorld(true);
+    var box = new THREE.Box3().setFromObject(object);
+    if (box.isEmpty()) { fail("the model has no visible geometry"); return; }
+
+    var size = box.getSize(new THREE.Vector3());
+    var maxDim = Math.max(size.x, size.y, size.z) || 1;
+    var scale = 2.6 / maxDim;
+
+    // Actually scale `object` into the 2.6-unit studio view box, then re-measure
+    // and center the scaled bounds cleanly at the origin.
+    object.scale.multiplyScalar(scale);
+    object.updateMatrixWorld(true);
+
+    var scaledBox = new THREE.Box3().setFromObject(object);
+    var scaledCenter = scaledBox.getCenter(new THREE.Vector3());
+    var scaledSize = scaledBox.getSize(new THREE.Vector3());
+    object.position.sub(scaledCenter);
+    object.updateMatrixWorld(true);
+
+    out.lighting.scaledMaxDim = Math.max(scaledSize.x, scaledSize.y, scaledSize.z);
+
+    if (currentRoot) scene.remove(currentRoot);
+    currentRoot = object;
+    scene.add(object);
+
+    // Rest the reference grid cleanly just under the model's lowest point
+    grid.position.y = -(scaledSize.y * 0.5) - 0.02;
+
+    resetCamera();
+
+    if (object.animations && object.animations.length) {
+      mixer = new THREE.AnimationMixer(object);
+      mixer.clipAction(object.animations[0]).play();
+    }
+    if (renderer) {
+      renderer.render(scene, camera);
+      try {
+        var gl = renderer.getContext();
+        var cw = renderer.domElement.width || 0;
+        var ch = renderer.domElement.height || 0;
+        if (gl && cw >= 16 && ch >= 16) {
+          var sw = Math.min(96, cw), sh = Math.min(96, ch);
+          var sx = Math.max(0, Math.floor((cw - sw) / 2));
+          var sy = Math.max(0, Math.floor((ch - sh) / 2));
+          var buf = new Uint8Array(sw * sh * 4);
+          gl.readPixels(sx, sy, sw, sh, gl.RGBA, gl.UNSIGNED_BYTE, buf);
+          var maxLuma = 0, litCount = 0;
+          for (var pi = 0; pi < buf.length; pi += 4) {
+            if (buf[pi + 3] > 20) {
+              var luma = Math.round(0.2126 * buf[pi] + 0.7152 * buf[pi + 1] + 0.0722 * buf[pi + 2]);
+              if (luma > maxLuma) maxLuma = luma;
+              if (luma >= 45) litCount += 1;
+            }
+          }
+          out.lighting.maxCenterLuma = maxLuma;
+          out.lighting.litCenterPixels = litCount;
+        }
+      } catch (e) {}
+    }
+    spinner.style.display = "none";
+    out.status = "ready";
+    out.parts = parts || meshCount || 1;
+  }
+
+  function load() {
+    if (ext === "glb" || ext === "gltf") {
+      new THREE.GLTFLoader().load(modelUrl, function (gltf) {
+        adopt(gltf.scene, (gltf.scene.children || []).length || 1);
+      }, undefined, function (err) {
+        fail((err && err.message) || "glTF load failed");
+      });
+    } else if (ext === "fbx") {
+      new THREE.FBXLoader().load(modelUrl, function (obj) {
+        adopt(obj, (obj.children || []).length || 1);
+      }, undefined, function (err) {
+        fail((err && err.message) || "FBX load failed");
+      });
+    } else {
+      new THREE.OBJLoader().load(modelUrl, function (obj) {
+        adopt(obj, (obj.children || []).length || 1);
+      }, undefined, function (err) {
+        fail((err && err.message) || "OBJ load failed");
+      });
+    }
+  }
+
+  window.addEventListener("resize", function () {
+    if (!renderer) return;
+    camera.aspect = stage.clientWidth / Math.max(1, stage.clientHeight);
+    camera.updateProjectionMatrix();
+    renderer.setSize(stage.clientWidth, stage.clientHeight);
+  });
+})();
+</script>
+</body>
+</html>

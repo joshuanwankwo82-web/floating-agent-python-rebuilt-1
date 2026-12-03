@@ -1,0 +1,207 @@
+/* ==========================================================================
+   skeuo.css — Skeuomorphism: realistic materials for UI, done in CSS
+   --------------------------------------------------------------------------
+   The recipe (verified against history + modern practice, 2026-12):
+     1. A material base — brushed metal, paper, leather — built from a
+        gradient + a fine repeating-gradient texture (cheap; no images)
+     2. Machined surfaces: vertical light→dark gradient + bevel insets
+        (top rim highlight, bottom ambient occlusion) + outer drop
+     3. Engraved labels: ink text with a white shadow BELOW (light catches
+        the carved edge); embossed = dark shadow ABOVE the highlight
+     4. Physical behavior must match the metaphor: a mechanical-looking
+        switch slides with a click-state; LEDs glow and dim (NN/g failure
+        mode #1: copying the look but not the behavior = wrong affordance)
+
+   History in one line: skeuomorphs are older than computing (term applied
+   to material objects since 1890; Doric temples copied wooden beam-ends).
+   iOS 1–6 (Forstall era) was the peak; iOS 7 (2013, Ive) flattened it;
+   iOS 26 Liquid Glass re-materialized it ("de-materialization" ended).
+   Norman: realism "gives comfort and makes learning easier" — perceived
+   affordances are the a11y superpower; ornamental overkill is the sin.
+   ========================================================================== */
+
+/* --- 1. Tokens: materials, inks, and indicators ----------------------------
+   Contrast, measured (SKILL.md table): engraved ink on brushed metal
+   9.48–12.62:1 (AAA); white on dark machined parts 9.83–14.26:1 (AAA);
+   LED green 8.18:1 on socket (red LED 4.49:1 = indicator-only, pair with
+   position/label per WCAG 1.4.1). Focus ring is INK-dark (10.92:1 on
+   metal) — blue rings fail here (2.59:1 measured).                       */
+:root {
+  --skeuo-metal-hi: #e2e6ea;          /* brushed metal, light end          */
+  --skeuo-metal-lo: #c3c9cf;          /* brushed metal, dark end           */
+  --skeuo-metal-mid: #d2d7db;
+  --skeuo-socket: #262b31;            /* dark recessed housing             */
+  --skeuo-socket-hi: #3e444c;         /* dark part light end               */
+  --skeuo-ink: #1e2328;               /* engraved text: AAA on all metals  */
+  --skeuo-paper: #efe9da;             /* parchment label                   */
+  --skeuo-chrome: 0 0 0;              /* neutral family — metal IS neutral */
+  --skeuo-bevel-hi: inset 0 1px 0 rgb(255 255 255 / 0.9);
+  --skeuo-bevel-lo: inset 0 -1px 0 rgb(0 0 0 / 0.25);
+  --skeuo-drop: 0 2px 3px rgb(0 0 0 / 0.35);
+  --skeuo-radius: 8px;                /* machined parts: small radii       */
+  --skeuo-led-green: #33e070;
+  --skeuo-led-red: #ff5449;
+  --skeuo-ring: var(--skeuo-ink);     /* 10.92:1 on metal mid              */
+}
+
+[data-theme="dark"] {
+  --skeuo-metal-hi: #4a5058;
+  --skeuo-metal-lo: #2e333a;
+  --skeuo-metal-mid: #3b4148;
+  --skeuo-socket: #14171b;
+  --skeuo-socket-hi: #23282e;
+  --skeuo-ink: #eef1f4;               /* 10+:1 on dark metals              */
+  --skeuo-paper: #d9d2bd;
+  --skeuo-ring: #f4f6f8;
+}
+
+/* --- 2. Brushed metal panel: gradient + micro-texture ----------------------
+   The repeating gradient simulates brushed grain at ~2.5% alpha. NEVER put
+   texture behind body text — ornament must not tax legibility.          */
+.skeuo-panel {
+  position: relative;
+  border-radius: calc(var(--skeuo-radius) + 4px);
+  background:
+    repeating-linear-gradient(
+      0deg,
+      rgb(255 255 255 / 0.025) 0 1px,
+      rgb(0 0 0 / 0.02) 1px 2px
+    ),
+    linear-gradient(180deg, var(--skeuo-metal-hi), var(--skeuo-metal-lo));
+  color: var(--skeuo-ink);
+  box-shadow:
+    var(--skeuo-bevel-hi),
+    var(--skeuo-bevel-lo),
+    var(--skeuo-drop);
+}
+
+/* Corner screws — the classic console touch (decorative only) */
+.skeuo-panel::before,
+.skeuo-panel::after {
+  content: "";
+  position: absolute; top: 8px; width: 10px; height: 10px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #f2f4f6, #9aa1a8 60%, #565c63);
+  box-shadow: inset 0 1px 1px rgb(0 0 0 / 0.5), 0 1px 0 rgb(255 255 255 / 0.35);
+}
+.skeuo-panel::before { left: 8px; }
+.skeuo-panel::after  { right: 8px; }
+
+/* --- 3. Machined button: bevel + gloss + engraved label -------------------- */
+.skeuo-button {
+  display: inline-flex; align-items: center; justify-content: center;
+  padding: 0.7rem 1.4rem;
+  border: 1px solid rgb(0 0 0 / 0.35);
+  border-radius: var(--skeuo-radius);
+  font: inherit; font-weight: 700;
+  color: var(--skeuo-ink);
+  text-shadow: 0 1px 0 rgb(255 255 255 / 0.8);       /* engraved: light below */
+  background: linear-gradient(180deg, var(--skeuo-metal-hi), var(--skeuo-metal-lo));
+  box-shadow:
+    var(--skeuo-drop),
+    inset 0 1px 0 rgb(255 255 255 / 0.9),            /* top rim highlight */
+    inset 0 -2px 3px rgb(0 0 0 / 0.18),              /* bottom occlusion  */
+    inset 0 1px 3px rgb(255 255 255 / 0.35);         /* gloss             */
+  cursor: pointer;
+  transition: transform 90ms ease, box-shadow 90ms ease;
+}
+.skeuo-button:hover  { filter: brightness(1.03); }
+.skeuo-button:active {
+  transform: translateY(1px);                        /* mechanical travel */
+  box-shadow:
+    0 1px 1px rgb(0 0 0 / 0.3),
+    inset 0 2px 4px rgb(0 0 0 / 0.28),               /* pressed = recessed */
+    inset 0 -1px 0 rgb(255 255 255 / 0.5);
+  text-shadow: 0 -1px 0 rgb(255 255 255 / 0.5);
+}
+
+/* Dark machined variant: white label, engraved with a dark shadow below */
+.skeuo-button--dark {
+  color: #ffffff;
+  border-color: rgb(0 0 0 / 0.6);
+  text-shadow: 0 1px 1px rgb(0 0 0 / 0.9);
+  background: linear-gradient(180deg, var(--skeuo-socket-hi), var(--skeuo-socket));
+  box-shadow:
+    var(--skeuo-drop),
+    inset 0 1px 0 rgb(255 255 255 / 0.18),
+    inset 0 -2px 3px rgb(0 0 0 / 0.5);
+}
+
+/* Primary glossy action — the iOS-6-era gloss cap via a ::after sheen */
+.skeuo-button--primary { position: relative; overflow: hidden; }
+.skeuo-button--primary::after {
+  content: "";
+  position: absolute; inset: 1px 1px 50% 1px;
+  border-radius: inherit;
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.45), rgb(255 255 255 / 0.08));
+  pointer-events: none;
+}
+
+/* --- 4. LED indicator: glow + dim states -----------------------------------
+   Color alone never carries state (WCAG 1.4.1): every LED pairs with a
+   text label; off-state dims instead of disappearing.                   */
+.skeuo-led {
+  width: 12px; height: 12px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%,
+    rgb(255 255 255 / 0.9), var(--_led) 45%, rgb(0 0 0 / 0.35) 130%);
+  box-shadow:
+    0 0 6px 1px var(--_led),
+    inset 0 -1px 1px rgb(0 0 0 / 0.4),
+    0 1px 0 rgb(255 255 255 / 0.35);
+  --_led: var(--skeuo-led-green);
+}
+.skeuo-led--red  { --_led: var(--skeuo-led-red); }
+.skeuo-led--off  {
+  box-shadow: inset 0 -1px 1px rgb(0 0 0 / 0.4), 0 1px 0 rgb(255 255 255 / 0.35);
+  background: radial-gradient(circle at 35% 30%,
+    rgb(255 255 255 / 0.25), rgb(0 0 0 / 0.4) 130%);
+}
+
+/* --- 5. Recessed well / engraved divider ----------------------------------- */
+.skeuo-well {
+  border-radius: var(--skeuo-radius);
+  background: linear-gradient(180deg, rgb(0 0 0 / 0.14), rgb(255 255 255 / 0.06));
+  box-shadow:
+    inset 0 2px 4px rgb(0 0 0 / 0.35),
+    inset 0 -1px 0 rgb(255 255 255 / 0.6);
+  color: var(--skeuo-ink);
+}
+
+/* Paper label — skeuomorphic restraint: plain paper, real ink */
+.skeuo-paper {
+  background: var(--skeuo-paper);
+  color: var(--skeuo-ink);
+  border-radius: 4px;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.25);
+}
+
+/* --- 6. Focus + escape hatches --------------------------------------------- */
+.skeuo-button:focus-visible,
+.skeuo-switch:focus-visible {
+  outline: 3px solid var(--skeuo-ring);   /* ink on light metal: 10.92:1  */
+  outline-offset: 2px;
+}
+.skeuo--dark-surface :is(.skeuo-button, .skeuo-switch):focus-visible {
+  outline-color: #f4f6f8;                 /* white on dark parts: 9.8:1+  */
+}
+
+/* High contrast: drop texture + gloss, keep the bevels that signal presses */
+@media (prefers-contrast: more) {
+  .skeuo-panel, .skeuo-button, .skeuo-button--dark { background: Canvas; }
+  .skeuo-panel::before, .skeuo-panel::after { display: none; }
+  .skeuo-button { border: 1px solid var(--skeuo-ink); }
+}
+
+@media (forced-colors: active) {
+  .skeuo-panel, .skeuo-button, .skeuo-well, .skeuo-paper {
+    background: Canvas; color: CanvasText;
+    box-shadow: none; border: 1px solid CanvasText; text-shadow: none;
+  }
+  .skeuo-button--dark { background: ButtonFace; color: ButtonText; }
+  .skeuo-led { forced-color-adjust: none; }  /* LEDs stay color-coded (labels carry state) */
+  .skeuo-button:focus-visible, .skeuo-switch:focus-visible { outline: 3px solid Highlight; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeuo-button, .skeuo-switch__thumb { transition: none; }
+  /* the 1px press travel survives — it is feedback, not decoration */
+}

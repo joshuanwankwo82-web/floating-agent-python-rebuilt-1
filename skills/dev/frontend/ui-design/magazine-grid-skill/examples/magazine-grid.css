@@ -1,0 +1,352 @@
+/* ============================================================================
+   magazine-grid.css — Skill #16: Magazine / Editorial Grid
+   A print-bred front page: 12-column grid, named areas, subgrid alignment,
+   drop caps, pull quotes, sticky rail — the newspaper, rebuilt properly.
+
+   Three measured laws this file encodes:
+   1. THE MEASURE LAW: body text caps at 66ch (WCAG 1.4.8 AAA ceiling is 80
+      characters; 66 is the classical ideal). Multi-column bands run 40–50 CPL.
+      Every text block gets max-width in ch — never full-bleed prose.
+   2. THE CAPTION-PLATE LAW: captions over artwork sit on a PAPER plate at
+      0.90 alpha — measured 14.37–14.56:1 ink over the vivid stops. Ink scrims
+      over art FAIL (1.05–1.09): dark scrim + dark text is invisible.
+   3. DOM ORDER IS READING ORDER: grid-area placement changes the VISUAL map
+      only. The lead story, the straddling quote, and every card keep their
+      document order so screen readers, copy-paste, and no-CSS all read
+      front-page-first.
+   ========================================================================== */
+
+/* --- 1. Tokens: paper, ink, one accent — print-bred, all measured ---------- */
+:root {
+  --mag-paper: #fbfaf7;         /* warm newsprint; ink on it = 16.97:1 */
+  --mag-ink: #1a1815;           /* body text — 16.97:1 on paper */
+  --mag-muted: #57534e;         /* decks, meta — 7.31:1 */
+  --mag-caption: #45403a;       /* captions, folios — 9.83:1 */
+  --mag-accent: #b42318;        /* editorial red: kicker/link 6.30:1, white-on 6.57:1 */
+  --mag-rule: rgba(26, 24, 21, 0.18);        /* hairline */
+  --mag-rule-heavy: 4px solid var(--mag-ink);/* masthead bar */
+  --mag-focus: #b42318;         /* accent doubles as focus ring (6.30:1 ≥ 3:1) */
+
+  --mag-serif: Georgia, 'Iowan Old Style', 'Times New Roman', serif;
+  --mag-sans: system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  /* THE MEASURE LAW: 66ch ideal (classical), 80-char WCAG AAA ceiling */
+  --mag-measure: 66ch;          /* single-column body */
+  --mag-measure-cols: 44ch;     /* multi-column bands run 40–50 CPL */
+  --mag-gap: clamp(1rem, 2vw, 1.5rem);
+  --mag-baseline: 8px;          /* 8pt screen metric */
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --mag-paper: #161310;       /* soot, not gray */
+    --mag-ink: #ece7e0;         /* 15.05:1 */
+    --mag-muted: #a8a29e;       /* 7.34:1 */
+    --mag-caption: #b3aca2;
+    --mag-accent: #f87171;      /* 6.69:1 on soot */
+    --mag-rule: rgba(236, 231, 224, 0.22);
+    --mag-focus: #e0b45c;       /* 9.56:1 */
+  }
+}
+
+/* --- 2. Page & masthead: the bar, the name, the issue line ----------------- */
+.mag-body {
+  background: var(--mag-paper);
+  color: var(--mag-ink);
+  font-family: var(--mag-serif);
+  line-height: 1.65;
+}
+.mag-masthead {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 28px 24px 14px;
+  border-bottom: var(--mag-rule-heavy);
+}
+.mag-masthead__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px;
+}
+.mag-masthead__name {
+  font-size: clamp(2.6rem, 6vw, 4.4rem);
+  font-weight: 900;
+  letter-spacing: -0.035em;
+  line-height: 1;
+  margin: 0;
+}
+.mag-masthead__issue {
+  font-family: var(--mag-sans);
+  font-size: 0.8rem;
+  color: var(--mag-caption);
+  text-align: right;
+  letter-spacing: 0.06em;
+}
+.mag-nav {
+  font-family: var(--mag-sans);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 22px;
+  padding: 10px 0 0;
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+}
+.mag-nav a {
+  color: var(--mag-ink);
+  text-decoration: none;
+  padding: 3px 0;
+}
+.mag-nav a:hover { color: var(--mag-accent); }
+
+/* --- 3. THE FRONT GRID: 12 columns, named areas, asymmetric by design ------ */
+/*    No 3-equal-columns. The lead owns 8 columns and 2 rows; the rail owns
+      4 and spans 3; a pull quote straddles the second band's first four. */
+.mag-front {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 26px 24px 60px;
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: clamp(1.25rem, 2.5vw, 2rem) var(--mag-gap);
+  grid-template-areas:
+    "lead  lead  lead  lead  lead  lead  lead  lead  picks picks picks picks"
+    "lead  lead  lead  lead  lead  lead  lead  lead  picks picks picks picks"
+    "quote quote quote quote s1    s1    s1    s1    picks picks picks picks"
+    "band  band  band  band  band  band  band  band  band  band  band  band";
+}
+.mag-lead  { grid-area: lead; }
+.mag-quote { grid-area: quote; }
+.mag-s1    { grid-area: s1; }
+.mag-s2    { grid-area: s2; }
+.mag-band  { grid-area: band; }
+.mag-picks { grid-area: picks; }
+
+@media (max-width: 60rem) {
+  .mag-front {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-areas:
+      "lead  lead  lead  lead  lead  lead"
+      "quote quote quote quote quote quote"
+      "s1    s1    s1    s1    s1    s1"
+      "s2    s2    s2    s2    s2    s2"
+      "band  band  band  band  band  band"
+      "picks picks picks picks picks picks";
+  }
+}
+
+/* --- 4. Story anatomy: kicker → headline → deck → byline → body ------------ */
+.mag-kicker {
+  font-family: var(--mag-sans);
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+  color: var(--mag-accent);
+  margin: 0 0 10px;
+}
+.mag-headline {
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.08;
+  margin: 0 0 12px;
+}
+.mag-lead .mag-headline { font-size: clamp(2rem, 4.2vw, 3.3rem); }
+.mag-story-h { font-size: clamp(1.35rem, 2vw, 1.7rem); line-height: 1.15; }
+.mag-deck {
+  font-size: 1.22rem;
+  line-height: 1.5;
+  color: var(--mag-muted);
+  max-width: var(--mag-measure);       /* decks obey the measure too */
+  margin: 0 0 14px;
+}
+.mag-byline {
+  font-family: var(--mag-sans);
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--mag-caption);
+  margin: 0 0 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--mag-rule);
+}
+.mag-byline b { color: var(--mag-ink); font-weight: 600; }
+
+/* --- 5. THE MEASURE LAW: body copy never runs full-bleed ------------------- */
+.mag-body-text {
+  max-width: var(--mag-measure);       /* 66ch ≈ the 45–75 CPL canon */
+  font-size: 1.02rem;
+  margin: 0 0 1.1em;
+}
+.mag-columns {
+  column-count: 3;
+  column-gap: 2rem;
+  column-rule: 1px solid var(--mag-rule);
+  max-width: 72rem;                    /* 3 × ~44 CPL columns, not a wall of text */
+}
+@media (max-width: 60rem) { .mag-columns { column-count: 2; } }
+@media (max-width: 40rem) { .mag-columns { column-count: 1; } }
+
+/* Drop cap: float fallback first; initial-letter when the engine has it. */
+.mag-dropcap::first-letter {
+  float: left;
+  font-size: 3.3em;
+  line-height: 0.82;
+  font-weight: 700;
+  padding: 0.04em 0.09em 0 0;
+  color: var(--mag-ink);
+}
+@supports (initial-letter: 3) {
+  .mag-dropcap::first-letter {
+    float: none;
+    initial-letter: 3 3;               /* cap height spans 3 lines exactly */
+  }
+}
+
+/* --- 6. THE PULL QUOTE: real text, straddling, one per ~1000 words --------- */
+/*    Canon: quote actual article text, 1.5–2× body, at a grid intersection,
+      no giant decorative quotation marks. This one straddles columns 1–4. */
+.mag-pullquote {
+  margin: 0;
+  padding: 18px 0 14px;
+  border-top: 3px solid var(--mag-ink);
+  border-bottom: 1px solid var(--mag-rule);
+}
+.mag-pullquote blockquote {
+  margin: 0;
+  font-size: 1.7rem;
+  line-height: 1.3;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.mag-pullquote figcaption {
+  font-family: var(--mag-sans);
+  font-size: 0.78rem;
+  color: var(--mag-caption);
+  margin-top: 10px;
+}
+
+/* --- 7. Figures & THE CAPTION-PLATE LAW ------------------------------------ */
+.mag-fig { margin: 0 0 18px; }
+.mag-art {
+  border-radius: 6px;
+  min-height: 220px;
+  background:
+    radial-gradient(120% 90% at 30% 10%, rgba(180, 35, 24, 0.55), transparent 55%),
+    linear-gradient(160deg, #312e81 0%, #be185d 55%, #fb923c 100%);
+}
+.mag-figcap {
+  background: rgba(251, 250, 247, 0.90);   /* THE PLATE: paper 0.90 over art */
+  color: var(--mag-ink);
+  font-family: var(--mag-sans);
+  font-size: 0.8rem;
+  line-height: 1.45;
+  padding: 8px 12px;
+  margin: -28px 10px 0;                    /* rides up over the artwork */
+  position: relative;
+  border-left: 3px solid var(--mag-accent);
+}
+@media (prefers-color-scheme: dark) {
+  .mag-figcap { background: rgba(22, 19, 16, 0.90); border-left-color: var(--mag-accent); }
+}
+
+/* --- 8. THE RAIL: sticky picks on desktop, snap strip on a phone ----------- */
+.mag-rail {
+  position: sticky;
+  top: 24px;
+  align-self: start;
+  font-family: var(--mag-sans);
+}
+.mag-rail__title {
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  margin: 0 0 10px;
+  padding-bottom: 8px;
+  border-bottom: 2px solid var(--mag-ink);
+}
+.mag-rail ol { list-style: none; margin: 0; padding: 0; }
+.mag-rail li { padding: 12px 0; border-bottom: 1px solid var(--mag-rule); }
+.mag-rail li a { color: var(--mag-ink); text-decoration: none; font-weight: 600; }
+.mag-rail li a:hover { color: var(--mag-accent); }
+.mag-rail__n {
+  color: var(--mag-accent);
+  font-weight: 700;
+  margin-right: 8px;
+}
+@media (max-width: 60rem) {
+  .mag-rail { position: static; }
+  .mag-rail ol {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: min(72vw, 17rem);
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    gap: 0 1rem;
+    scrollbar-width: thin;
+  }
+  .mag-rail li { scroll-snap-align: start; border-bottom: 0;
+    border-inline-start: 1px solid var(--mag-rule); padding-inline-start: 1rem; }
+}
+
+/* --- 9. SUBGRID CARD BAND: four-up, pixel-aligned rows --------------------- */
+/*    The band is ONE grid item; its four cards join the band's row grid via
+      subgrid so art/headline/meta baselines align across the row — the thing
+      floats could never do. */
+.mag-band {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px var(--mag-gap);
+}
+.mag-card {
+  display: grid;
+  grid-template-rows: auto auto 1fr auto;   /* art / headline / deck / meta */
+  padding-top: 14px;
+  border-top: 2px solid var(--mag-ink);
+}
+@supports (grid-template-rows: subgrid) {
+  .mag-band { grid-template-rows: repeat(4, auto); }   /* one row per card slot */
+  .mag-card { grid-row: span 4; grid-template-rows: subgrid; }
+}
+@media (max-width: 60rem) { .mag-band { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 40rem) { .mag-band { grid-template-columns: 1fr; } }
+
+/* --- 10. Focus, colophon --------------------------------------------------- */
+.mag-body :is(a, button):focus-visible {
+  outline: 3px solid var(--mag-focus);
+  outline-offset: 2px;
+}
+.mag-colophon {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 20px 24px 40px;
+  border-top: var(--mag-rule-heavy);
+  font-family: var(--mag-sans);
+  font-size: 0.8rem;
+  color: var(--mag-caption);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  justify-content: space-between;
+}
+
+/* --- 11. Escape hatches ---------------------------------------------------- */
+@media (forced-colors: active) {
+  .mag-masthead, .mag-colophon { border-bottom-color: CanvasText; }
+  .mag-figcap { background: Canvas; border-left-color: CanvasText; }
+  .mag-card { border-top-color: CanvasText; }
+  .mag-art { background: Canvas; border: 1px solid CanvasText; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mag-body * { transition: none !important; animation: none !important; }
+}
+
+/* --- 12. Print: the grid serializes back to a broadsheet ------------------- */
+@media print {
+  .mag-front { display: block; }
+  .mag-rail, .mag-nav { display: none; }
+  .mag-body { background: #fff; color: #000; }
+  .mag-figcap { background: #fff; margin-top: 4px; }
+}

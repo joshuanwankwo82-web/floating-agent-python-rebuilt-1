@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Light Ray — light ray UI skill demo</title>
+<style>
+  /* Condensed port of light-ray.css — self-contained, no network. */
+  :root {
+    --lr-room: #14110a; --lr-room-hi: #1c1810; --lr-room-lo: #0d0b06;
+    --lr-panel: #1e1a10; --lr-ink: #f4efe4; --lr-muted: #cdc2a6;
+    --lr-caption: #a89d82; --lr-gold: #f5c04e; --lr-gold-hi: #ffd98a;
+    --lr-gold-deep: #e8b04a; --lr-ray: 255 255 255; --lr-ray-warm: 245 192 78;
+    --lr-action: #f5c04e; --lr-action-ink: #201a0c; --lr-action-deep: #d99a2b;
+    --lr-focus: #ffd98a; --lr-line: rgba(245,192,78,0.18); --lr-radius: 18px;
+  }
+  @media (prefers-color-scheme: light) {
+    :root {
+      --lr-room: #f7f2e7; --lr-room-hi: #fbf8f0; --lr-room-lo: #ede5d3;
+      --lr-panel: #fffdf8; --lr-ink: #191410; --lr-muted: #5d5443;
+      --lr-caption: #6f6553; --lr-gold: #8a5d0f; --lr-gold-hi: #a5730f;
+      --lr-gold-deep: #8a5d0f; --lr-ray: 232 176 74; --lr-ray-warm: 138 93 15;
+      --lr-action: #8a5d0f; --lr-action-ink: #ffffff; --lr-action-deep: #8a5d0f;
+      --lr-focus: #a5730f; --lr-line: rgba(138,93,15,0.25);
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, 'Segoe UI', sans-serif; line-height: 1.55; }
+  .lr { min-height: 100vh; color: var(--lr-ink); overflow-x: clip;
+    background:
+      radial-gradient(58% 34% at 50% -6%, rgba(var(--lr-ray-warm), 0.14), transparent 72%),
+      radial-gradient(120% 90% at 50% 0%, var(--lr-room-hi) 0%, var(--lr-room) 52%, var(--lr-room-lo) 100%); }
+  .lr__content { max-width: 1060px; margin: 0 auto; padding: 56px 24px 80px; }
+  .lr-hud { font: 600 0.72rem/1 system-ui, sans-serif; letter-spacing: 0.16em;
+    text-transform: uppercase; color: var(--lr-caption); }
+  .lr-hud--gold { color: var(--lr-gold); }
+  .lr-rays { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+  .lr-rays__disc { position: absolute; left: 50%; top: -18vmax; width: 130vmax; height: 130vmax;
+    translate: -50% 0; border-radius: 50%;
+    background: repeating-conic-gradient(from 0deg,
+      rgba(var(--lr-ray), 0.16) 0deg 4deg, rgba(var(--lr-ray), 0) 4deg 14deg);
+    -webkit-mask-image: radial-gradient(circle at 50% 50%,
+      rgba(0,0,0,0.55) 0%, #000 22%, #000 46%, transparent 68%);
+    mask-image: radial-gradient(circle at 50% 50%,
+      rgba(0,0,0,0.55) 0%, #000 22%, #000 46%, transparent 68%);
+    animation: lr-turn 36s linear infinite; will-change: transform; }
+  .lr-rays__disc--fine { background: repeating-conic-gradient(from 7deg,
+      rgba(var(--lr-ray-warm), 0.10) 0deg 1.6deg, rgba(var(--lr-ray-warm), 0) 1.6deg 9deg);
+    animation: lr-turn-back 52s linear infinite; will-change: auto; }
+  @keyframes lr-turn { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+  @keyframes lr-turn-back { from { transform: rotate(0deg); } to { transform: rotate(-360deg); } }
+  .lr-beams { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+  .lr-beams__shaft { position: absolute; top: -12%; height: 130%;
+    background: linear-gradient(180deg,
+      rgba(var(--lr-ray), 0.10), rgba(var(--lr-ray), 0.02) 62%, transparent 82%);
+    transform: rotate(16deg); filter: blur(14px); transform-origin: top center;
+    animation: lr-sway 9s ease-in-out infinite alternate; }
+  .lr-beams__shaft:nth-child(1) { left: 16%; width: 9%; }
+  .lr-beams__shaft:nth-child(2) { left: 38%; width: 5%; animation-delay: -3s; opacity: 0.8; }
+  .lr-beams__shaft:nth-child(3) { left: 62%; width: 12%; animation-delay: -6s; opacity: 0.6; }
+  @keyframes lr-sway { from { transform: rotate(14deg); } to { transform: rotate(18.5deg); } }
+  .lr-spot { position: relative; overflow: hidden; isolation: isolate;
+    border-radius: var(--lr-radius); background: var(--lr-panel);
+    border: 1px solid var(--lr-line); }
+  .lr-spot::before { content: ""; position: absolute; inset: 0; z-index: 0;
+    pointer-events: none; opacity: var(--lr-o, 0);
+    transition: opacity var(--lr-fade, 300ms) ease;
+    background: radial-gradient(var(--lr-size, 320px) circle at var(--lr-mx, 50%) var(--lr-my, 50%),
+      rgba(var(--lr-ray), 0.10), transparent 72%); }
+  .lr-spot::after { content: ""; position: absolute; inset: 0; z-index: 1; padding: 1px;
+    border-radius: inherit; pointer-events: none; opacity: var(--lr-o, 0);
+    transition: opacity var(--lr-fade, 300ms) ease;
+    background: radial-gradient(var(--lr-size, 320px) circle at var(--lr-mx, 50%) var(--lr-my, 50%),
+      rgba(var(--lr-ray), 0.45), transparent 70%);
+    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor; mask-composite: exclude; }
+  .lr-spot:not([data-border-glow])::after { content: none; }
+  .lr-spot[data-disabled="true"]::before,
+  .lr-spot[data-disabled="true"]::after { display: none; }
+  .lr-spot__content { position: relative; z-index: 2; padding: 22px 24px; }
+  .lr-spot:focus-within { --lr-o: 1; --lr-mx: 50%; --lr-my: 50%; }
+  .lr-spot h3 { margin: 0 0 6px; font-size: 1.12rem; font-weight: 750; color: var(--lr-ink); }
+  .lr-spot p { margin: 0; font-size: 0.93rem; color: var(--lr-muted); }
+  .lr-spot .lr-hud { margin-bottom: 10px; }
+  .lr-sweep { position: relative; overflow: hidden; display: inline-flex;
+    align-items: center; gap: 8px; font: 650 0.92rem/1 system-ui, sans-serif;
+    padding: 12px 20px; border-radius: 12px; cursor: pointer;
+    background: var(--lr-action); color: var(--lr-action-ink);
+    border: 1px solid transparent; transition: transform 150ms ease, filter 150ms ease; }
+  .lr-sweep--deep { background: var(--lr-action-deep); }
+  .lr-sweep--ghost { background: transparent; color: var(--lr-gold); border-color: var(--lr-line); }
+  .lr-sweep::after { content: ""; position: absolute; top: -20%; bottom: -20%; left: -45%;
+    width: 36%; transform: skewX(-18deg) translateX(0);
+    background: linear-gradient(90deg, transparent, rgba(var(--lr-ray), 0.35), transparent);
+    transition: transform 700ms ease; pointer-events: none; }
+  .lr-sweep:hover::after, .lr-sweep:focus-visible::after { transform: skewX(-18deg) translateX(420%); }
+  .lr-sweep:hover { transform: translateY(-1px); filter: brightness(1.05); }
+  .lr-sweep:active { transform: translateY(1px); filter: brightness(0.95); }
+  .lr-sweep[aria-pressed="true"] { box-shadow: inset 0 0 0 2px currentColor; }
+  .lr-sweep:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+  .lr-beacon { position: relative; display: inline-flex; align-items: center; gap: 10px; margin: 0; }
+  .lr-beacon__dot { position: relative; width: 10px; height: 10px; border-radius: 50%;
+    background: var(--lr-gold); }
+  .lr-beacon__dot::before { content: ""; position: absolute; inset: 0; border-radius: 50%;
+    background: rgba(var(--lr-ray-warm), 0.5); animation: lr-pulse 2.4s ease-out infinite; }
+  .lr-beacon__dot[data-live="false"]::before { animation: none; opacity: 0; }
+  @keyframes lr-pulse { 0% { transform: scale(1); opacity: 0.55; }
+    70% { transform: scale(2.6); opacity: 0; } 100% { transform: scale(2.6); opacity: 0; } }
+  .lr-beacon__label { font-size: 0.88rem; color: var(--lr-muted); }
+  .lr a { color: var(--lr-gold); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+  .lr :is(a, button, [tabindex]):focus-visible { outline: 3px solid var(--lr-focus);
+    outline-offset: 2px; border-radius: 10px; }
+  .lr-card { background: var(--lr-panel); border: 1px solid var(--lr-line);
+    border-radius: var(--lr-radius); padding: 22px 24px; }
+  .lr-hero { position: relative; padding: 96px 24px 72px; text-align: center; }
+  .lr-hero h1 { position: relative; z-index: 2; margin: 10px 0 14px;
+    font-size: clamp(2.2rem, 5.4vw, 3.6rem); font-weight: 800; letter-spacing: -0.015em; }
+  .lr-hero .lead { position: relative; z-index: 2; max-width: 620px; margin: 0 auto 26px;
+    color: var(--lr-muted); font-size: 1.05rem; }
+  .lr-hero .row { position: relative; z-index: 2; display: flex; flex-wrap: wrap;
+    gap: 14px; justify-content: center; }
+  .lr-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+  .lr-duo { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; align-items: center; }
+  .lr-duo h2 { margin: 8px 0 10px; font-size: 1.7rem; font-weight: 800; }
+  .lr-duo p { margin: 0; color: var(--lr-muted); }
+  @media (prefers-reduced-motion: reduce) {
+    .lr-spot::before, .lr-spot::after, .lr-sweep::after { transition: none; }
+    .lr-rays__disc, .lr-rays__disc--fine, .lr-beams__shaft, .lr-beacon__dot::before { animation: none; }
+    .lr-sweep:hover::after, .lr-sweep:focus-visible::after { transform: skewX(-18deg) translateX(0); } }
+  .lr.lr-lights-off .lr-rays__disc, .lr.lr-lights-off .lr-rays__disc--fine,
+  .lr.lr-lights-off .lr-beams__shaft, .lr.lr-lights-off .lr-beacon__dot::before { animation: none; }
+  .lr.lr-lights-off .lr-beacon__dot::before { opacity: 0; }
+  .lr.lr-lights-off .lr-spot::before { opacity: 0 !important; }
+  @media (prefers-contrast: more) {
+    .lr-rays, .lr-beams { display: none; }
+    .lr-spot::before, .lr-spot::after, .lr-sweep::after { display: none; }
+    .lr-spot, .lr-card { border: 1px solid var(--lr-ink); }
+    .lr-hud { color: var(--lr-ink); }
+    .lr-beacon__dot::before { display: none; } }
+  @media (forced-colors: active) {
+    .lr { background: Canvas; color: CanvasText; }
+    .lr-rays, .lr-beams { display: none; }
+    .lr-spot, .lr-card { background: Canvas; border: 1px solid CanvasText; }
+    .lr-spot::before, .lr-spot::after, .lr-sweep::after, .lr-beacon__dot::before { display: none; }
+    .lr-sweep { background: ButtonFace; color: ButtonText; border: 1px solid ButtonText; }
+    .lr :is(a, button, [tabindex]):focus-visible { outline: 3px solid Highlight; } }
+  @media (hover: none) { .lr-spot::before, .lr-spot::after { display: none; } }
+  @media (max-width: 900px) { .lr-grid { grid-template-columns: 1fr 1fr; }
+    .lr-duo { grid-template-columns: 1fr; gap: 20px; } }
+  @media (max-width: 480px) { .lr-grid { grid-template-columns: 1fr; }
+    .lr__content { padding: 40px 18px 60px; } .lr-hero { padding: 72px 18px 56px; } }
+  section { margin-top: 64px; }
+  .row { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--lr-line);
+    color: var(--lr-muted); vertical-align: top; }
+  th { color: var(--lr-ink); }
+  td b { color: var(--lr-ink); }
+</style>
+</head>
+<body>
+<div class="lr" id="lr-root">
+  <div class="lr__content">
+
+    <!-- HERO: god-ray disc + shafts; text sits clear of the peak-ray zone -->
+    <div class="lr-hero">
+      <div class="lr-rays" aria-hidden="true">
+        <div class="lr-rays__disc"></div>
+        <div class="lr-rays__disc lr-rays__disc--fine"></div>
+      </div>
+      <div class="lr-beams" aria-hidden="true">
+        <div class="lr-beams__shaft"></div>
+        <div class="lr-beams__shaft"></div>
+        <div class="lr-beams__shaft"></div>
+      </div>
+      <p class="lr-hud lr-hud--gold">Skill 22 · Light Ray UI</p>
+      <h1>Light you can almost touch</h1>
+      <p class="lead">Rays have a source, fade with distance, and rotate as a
+        box — never as a re-interpolated gradient. The disc turns at 36s per
+        revolution; the pulse beats 7× under the flashing limit; every text
+        color passes over the brightest ray blend.</p>
+      <div class="row">
+        <button class="lr-sweep" type="button" data-lr-toggle aria-pressed="false">Lights: on</button>
+        <button class="lr-sweep lr-sweep--deep" type="button">Deep gold action</button>
+        <button class="lr-sweep lr-sweep--ghost" type="button" aria-pressed="false">Ghost + sweep</button>
+      </div>
+    </div>
+
+    <!-- SPOTLIGHT GRID: one listener, every card lights; focus parks the light -->
+    <section aria-label="Spotlight cards">
+      <p class="lr-hud lr-hud--gold">Cursor spotlight</p>
+      <h2 style="margin: 8px 0 18px; font-size: 1.8rem; font-weight: 800">The light follows attention</h2>
+      <div class="lr-grid" data-lr-spotlight>
+        <div class="lr-spot" tabindex="0">
+          <div class="lr-spot__content">
+            <p class="lr-hud">01 · Source</p>
+            <h3>Every ray has a source</h3>
+            <p>The disc radiates from one emitter and fades with distance —
+              radial masks kill hard edges at center and rim.</p>
+          </div>
+        </div>
+        <div class="lr-spot" tabindex="0">
+          <div class="lr-spot__content">
+            <p class="lr-hud">02 · Budget</p>
+            <h3>Rays never blow the budget</h3>
+            <p>Peak alpha 0.20: ink over the blend measures 9.62:1, gold 6.58:1.
+              Captions only where rays ≤ 0.125 (4.98:1).</p>
+          </div>
+        </div>
+        <div class="lr-spot" tabindex="0">
+          <div class="lr-spot__content">
+            <p class="lr-hud">03 · Motion</p>
+            <h3>Rotate the box, not the gradient</h3>
+            <p>The disc pre-renders its rays and turns via transform —
+              compositor-only. Gradient angles never animate (that repaints).</p>
+          </div>
+        </div>
+        <div class="lr-spot" tabindex="0">
+          <div class="lr-spot__content">
+            <p class="lr-hud">04 · Decor</p>
+            <h3>Light is decoration, never state</h3>
+            <p>Focus shows a real ring; toggles flip aria-pressed and a border.
+              Contrast-more and forced-colors delete every light layer.</p>
+          </div>
+        </div>
+        <div class="lr-spot" tabindex="0">
+          <div class="lr-spot__content">
+            <p class="lr-hud">05 · Consent</p>
+            <h3>Pulses stay slow</h3>
+            <p>The beacon breathes at 0.42 flashes per second — 7× under the
+              WCAG 2.3.1 limit — and "Lights: dim" pauses it manually.</p>
+          </div>
+        </div>
+        <div class="lr-spot" tabindex="0">
+          <div class="lr-spot__content">
+            <p class="lr-hud">06 · Attention</p>
+            <h3>Keyboard gets the spotlight too</h3>
+            <p>Tab here: the light parks on the focused card. Pointer tracking
+              is gated to fine pointers; touch stays calm.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- BEACONS + SWEEPS -->
+    <section aria-label="Beacons and sweeps">
+      <div class="lr-duo">
+        <div>
+          <p class="lr-hud lr-hud--gold">Beacons</p>
+          <h2>Status light, not strobe</h2>
+          <p>A pulse is a beacon when it is slow enough to read and stoppable
+            by hand. The ring expands once per 2.4s and dies at 70% of the
+            cycle; the label carries the actual state in text.</p>
+        </div>
+        <div class="lr-card">
+          <div class="row" style="gap: 22px">
+            <p class="lr-beacon"><span class="lr-beacon__dot" data-live="true" aria-hidden="true"></span>
+              <span class="lr-beacon__label">All systems nominal</span></p>
+            <p class="lr-beacon"><span class="lr-beacon__dot" data-live="true" aria-hidden="true"></span>
+              <span class="lr-beacon__label">Backup in progress</span></p>
+            <p class="lr-beacon"><span class="lr-beacon__dot" data-live="false" aria-hidden="true"></span>
+              <span class="lr-beacon__label">Paused — pulse stopped</span></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- LAWS TABLE -->
+    <section aria-label="The five laws">
+      <div class="lr-card">
+        <h2 style="margin: 0 0 12px; font-size: 1.4rem; font-weight: 800">The five laws, measured</h2>
+        <table>
+          <tr><th>Law</th><th>Rule</th><th>Measurement / canon</th></tr>
+          <tr><td><b>Light has a source</b></td><td>Rays radiate from a defined emitter
+            (disc, beacon, cursor) and fade with distance via radial masks</td>
+            <td>disc at 50% −6% room glow; masks fade center + rim (purecss canon)</td></tr>
+          <tr><td><b>Luminance budget</b></td><td>Ray peak alpha ≤ 0.20 where text can
+            travel; captions only under rays ≤ 0.125</td>
+            <td>ink 9.62 @0.20 (max 0.389); gold ≤0.283; caption fails @0.18 → 4.10</td></tr>
+          <tr><td><b>Rotate the box</b></td><td>Animated rays turn via transform of a
+            pre-rendered disc; gradient angles never re-interpolate</td>
+            <td>36s / 52s counter-rotation; blur only on static shafts</td></tr>
+          <tr><td><b>Decoration, never state</b></td><td>Spotlight/sweep/pulse carry no
+            information alone; borders, fills, aria-*, focus rings carry state</td>
+            <td>contrast-more + forced-colors delete every light layer — page still works</td></tr>
+          <tr><td><b>Light follows attention</b></td><td>Spotlight tracks the pointer via
+            two custom properties (rAF-throttled, position-first); focus parks it;
+            pulses ≤ 3 flashes/s; manual Lights toggle</td>
+            <td>beacon 0.42 flashes/s (limit 3); tracking gated to fine pointers</td></tr>
+        </table>
+        <p style="margin: 14px 0 0; font-size: 0.85rem; color: var(--lr-muted)">
+          Dark measured: ink 16.43 room / 15.13 panel; muted 10.65; gold 11.25; focus
+          #ffd98a 13.95; action gold + ink 10.32 (white never on gold — ≤ 2.44). Light
+          alt room ships the same laws (ink 16.37, action #8a5d0f + white 5.75).</p>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+  /* Inline driver — mirrors light-ray.js (spotlight grid + lights toggle). */
+  (function () {
+    'use strict';
+    var FINE = '(hover: hover) and (pointer: fine)';
+
+    /* cursor spotlight: one listener, rAF-throttled, per-card vars */
+    var grid = document.querySelector('[data-lr-spotlight]');
+    var cards = Array.prototype.slice.call(grid.querySelectorAll('.lr-spot'));
+    var fine = window.matchMedia(FINE);
+    var raf = 0, ev = null;
+    function paint() {
+      raf = 0;
+      if (!ev) return;
+      for (var i = 0; i < cards.length; i++) {
+        var card = cards[i];
+        var r = card.getBoundingClientRect();
+        var x = ev.clientX - r.left, y = ev.clientY - r.top;
+        var inside = x >= 0 && y >= 0 && x <= r.width && y <= r.height;
+        var near = inside || (x > -160 && x < r.width + 160 && y > -160 && y < r.height + 160);
+        if (!near) continue;
+        card.style.setProperty('--lr-mx', x.toFixed(0) + 'px');
+        card.style.setProperty('--lr-my', y.toFixed(0) + 'px');
+        card.style.setProperty('--lr-o', inside ? '1' : '0');
+      }
+    }
+    grid.addEventListener('pointermove', function (e) {
+      if (!fine.matches) return;
+      ev = e;
+      if (!raf) raf = requestAnimationFrame(paint);
+    }, { passive: true });
+    grid.addEventListener('pointerleave', function () {
+      ev = null;
+      if (raf) { cancelAnimationFrame(raf); raf = 0; }
+      cards.forEach(function (c) { c.style.setProperty('--lr-o', '0'); });
+    }, { passive: true });
+    grid.addEventListener('focusin', function (e) {
+      var card = e.target.closest('.lr-spot');
+      if (!card || cards.indexOf(card) === -1) return;
+      card.style.setProperty('--lr-mx', '50%');
+      card.style.setProperty('--lr-my', '50%');
+      card.style.setProperty('--lr-o', '1');
+    });
+    grid.addEventListener('focusout', function (e) {
+      var card = e.target.closest('.lr-spot');
+      if (card) card.style.setProperty('--lr-o', '0');
+    });
+
+    /* lights toggle: aria-pressed + scene class mirroring reduced-motion */
+    var btn = document.querySelector('[data-lr-toggle]');
+    var scene = document.getElementById('lr-root');
+    function sync() {
+      var off = scene.classList.contains('lr-lights-off');
+      btn.setAttribute('aria-pressed', String(off));
+      btn.textContent = off ? 'Lights: dim' : 'Lights: on';
+    }
+    btn.addEventListener('click', function () { scene.classList.toggle('lr-lights-off'); sync(); });
+    sync();
+
+    console.log('[light-ray] ready — cards ' + cards.length +
+      ', fine pointer: ' + fine.matches +
+      ', reduced motion: ' + window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  })();
+</script>
+</body>
+</html>

@@ -1,0 +1,38 @@
+# Secrets and keys
+/.env
+*.key
+
+# downloaded voice models (setup_kokoro_voice.py / tools/setup_piper_voice.py)
+voices/*.onnx
+voices/*.onnx.json
+voices/*.bin
+voices/*.part
+voices/*.tar.bz2
+voices/kokoro-multi-lang-v1_0/
+voices/kokoro-multi-lang-v1_0.part/
+
+# Python bytecode and interpreter caches
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Tool caches
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Build artifacts
+build/
+dist/
+*.egg-info/
+
+# OS noise
+.DS_Store
+Thumbs.db

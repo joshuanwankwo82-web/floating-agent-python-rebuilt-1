@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Aurora UI — Luminous Gradient Field Demo (Governed Drift)</title>
+<style>
+  /* Inline copy of examples/aurora.css (pattern-only values) so the demo
+     is dependency-free: same 4-hue recipe, same worst-spot panel patch,
+     same performance contract, same gates. */
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    color: #f4f5fa; background: #05010f;
+  }
+  .aur {
+    position: relative; overflow: clip; min-height: 100svh;
+    background-color: #05010f;
+    background-image:
+      radial-gradient(40% 50% at 20% 30%, rgba(99, 102, 241, 0.55) 0%, transparent 70%),
+      radial-gradient(45% 55% at 75% 25%, rgba(45, 212, 191, 0.45) 0%, transparent 70%),
+      radial-gradient(50% 60% at 60% 75%, rgba(236, 72, 153, 0.40) 0%, transparent 70%),
+      radial-gradient(40% 50% at 30% 80%, rgba(139, 92, 246, 0.45) 0%, transparent 70%);
+    color: #f4f5fa;
+  }
+  .aur__sky {
+    position: absolute; inset: -12%;
+    pointer-events: none;
+    filter: hue-rotate(0deg);
+    animation: aur-hue 44s linear infinite;
+  }
+  .aur__blob {
+    position: absolute; width: 55vmax; height: 55vmax;
+    border-radius: 50%; filter: blur(70px);
+    mix-blend-mode: screen; will-change: transform;
+  }
+  .aur__blob--indigo {
+    background: radial-gradient(circle at 50% 50%, rgba(99, 102, 241, 0.55) 0%, transparent 65%);
+    top: -8%; left: -10%;
+    animation: aur-drift-a 26s ease-in-out infinite alternate;
+  }
+  .aur__blob--teal {
+    background: radial-gradient(circle at 50% 50%, rgba(45, 212, 191, 0.45) 0%, transparent 65%);
+    top: 6%; right: -14%;
+    animation: aur-drift-b 33.8s ease-in-out infinite alternate;
+  }
+  .aur__blob--pink {
+    background: radial-gradient(circle at 50% 50%, rgba(236, 72, 153, 0.40) 0%, transparent 65%);
+    bottom: -18%; left: 18%;
+    animation: aur-drift-c 20.8s ease-in-out infinite alternate;
+  }
+  .aur__conic {
+    position: absolute; inset: -20%;
+    background: conic-gradient(from 120deg at 50% 30%, #3a29ff, #2dd4bf, #ec4899, #8b5cf6, #3a29ff);
+    filter: blur(80px) saturate(1.4);
+    opacity: 0.55;
+    animation: aur-sweep 18s ease-in-out infinite alternate;
+    will-change: transform;
+  }
+  @keyframes aur-drift-a { from { transform: translate3d(-6%, -4%, 0) scale(1); } to { transform: translate3d(9%, 6%, 0) scale(1.16); } }
+  @keyframes aur-drift-b { from { transform: translate3d(7%, 3%, 0) scale(1.1); } to { transform: translate3d(-5%, 8%, 0) scale(0.94); } }
+  @keyframes aur-drift-c { from { transform: translate3d(3%, -6%, 0) scale(0.96); } to { transform: translate3d(-8%, 5%, 0) scale(1.12); } }
+  @keyframes aur-sweep { from { transform: translate3d(-4%, -2%, 0) rotate(0deg); } to { transform: translate3d(4%, 3%, 0) rotate(8deg); } }
+  @keyframes aur-hue { from { filter: hue-rotate(0deg); } to { filter: hue-rotate(360deg); } }
+  .aur__grain {
+    position: absolute; inset: 0; pointer-events: none;
+    opacity: 0.05; mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  .aur__panel {
+    position: relative; z-index: 2;
+    background: rgba(10, 8, 20, 0.70);   /* the measured patch (canon 0.55) */
+    -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 18px;
+    padding: clamp(1.5rem, 4vw, 2.5rem);
+    max-width: 62rem;
+  }
+  .aur__panel p { color: #a7acc9; line-height: 1.65; max-width: 62ch; }
+  .aur__headline {
+    margin: 0 0 0.6rem;
+    font-size: clamp(2.2rem, 6.5vw, 4rem);
+    letter-spacing: -0.02em; line-height: 1.08; font-weight: 800;
+    color: #f4f5fa;                       /* readable fallback, always set */
+  }
+  @supports ((-webkit-background-clip: text) or (background-clip: text)) {
+    .aur__headline {
+      background-image: linear-gradient(92deg, #7dd3fc, #a78bfa 55%, #f472b6);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+  }
+  .aur__stage-content {
+    position: relative; z-index: 2;
+    display: grid; gap: 1.25rem; align-content: center; justify-items: start;
+    min-height: 100svh;
+    padding: clamp(3rem, 10vh, 6rem) clamp(1.25rem, 5vw, 3.5rem);
+    max-width: 68rem; margin-inline: auto;
+  }
+  .aur__controls { display: flex; align-items: center; gap: 0.8rem; flex-wrap: wrap; margin-top: 0.4rem; }
+  .aur__btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-height: 44px; min-width: 44px; padding: 0.55rem 1.3rem;
+    font: inherit; font-weight: 700; color: #ffffff;
+    background: #3d5af1; border: 1px solid transparent;
+    border-radius: 10px; cursor: pointer;
+    transition: background-color 150ms ease, border-color 150ms ease;
+  }
+  .aur__btn:hover { border-color: currentColor; }
+  .aur__btn[aria-pressed="true"] { border-color: #ffd166; }
+  .aur__hint { font-size: 0.85rem; color: #a7acc9; }
+  .aur__field { display: grid; gap: 0.4rem; width: min(100%, 24rem); }
+  .aur__field label { font-weight: 600; font-size: 0.9rem; }
+  .aur__field input {
+    font: inherit; color: #f4f5fa;
+    background: rgba(10, 8, 20, 0.70);
+    -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 10px; padding: 0.7rem 0.9rem;
+  }
+  .aur__field input:focus-visible { outline: 3px solid #ffd166; outline-offset: 2px; }
+  .aur.is-paused .aur__sky, .aur.is-paused .aur__blob, .aur.is-paused .aur__conic { animation-play-state: paused; }
+  .aur :is(a, button):focus-visible { outline: 3px solid #ffd166; outline-offset: 3px; }
+
+  .aur__section {
+    position: relative; z-index: 2;
+    max-width: 62rem; margin-inline: auto;
+    padding: clamp(2.5rem, 8vh, 5rem) clamp(1.25rem, 5vw, 3.5rem);
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    background: #05010f;
+  }
+  .aur__section h2 { font-size: clamp(1.5rem, 4vw, 2.2rem); letter-spacing: -0.015em; margin: 0 0 0.75rem; }
+  .aur__section p { color: #a7acc9; line-height: 1.65; max-width: 62ch; margin: 0 0 1rem; }
+  .aur__table { border-collapse: collapse; width: 100%; max-width: 36rem; margin: 0.5rem 0 1rem; font-size: 0.92rem; }
+  .aur__table th, .aur__table td { text-align: left; padding: 0.45rem 0.8rem; border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
+  .aur__table th { color: #a7acc9; font-weight: 600; }
+  .aur__note { border-inline-start: 3px solid #2dd4bf; padding: 0.6rem 1rem; color: #a7acc9; font-size: 0.9rem; max-width: 62ch; }
+
+  @media (prefers-color-scheme: light) {
+    body { color: #14161f; background: #eef0f8; }
+    .aur {
+      background-color: #eef0f8;
+      background-image:
+        radial-gradient(40% 50% at 20% 30%, rgba(99, 102, 241, 0.14) 0%, transparent 70%),
+        radial-gradient(45% 55% at 75% 25%, rgba(45, 212, 191, 0.14) 0%, transparent 70%),
+        radial-gradient(50% 60% at 60% 75%, rgba(236, 72, 153, 0.10) 0%, transparent 70%),
+        radial-gradient(40% 50% at 30% 80%, rgba(139, 92, 246, 0.12) 0%, transparent 70%);
+      color: #14161f;
+    }
+    .aur__blob { mix-blend-mode: multiply; }
+    .aur__conic { opacity: 0.25; filter: blur(64px) saturate(1.3); }
+    .aur__grain { opacity: 0.03; }
+    .aur__panel { background: rgba(255, 255, 255, 0.78); border-color: rgba(20, 22, 31, 0.10); }
+    .aur__panel p, .aur__hint, .aur__table th, .aur__section p, .aur__note { color: #4d5366; }
+    .aur__headline { color: #14161f; }
+    @supports ((-webkit-background-clip: text) or (background-clip: text)) {
+      .aur__headline {
+        background-image: linear-gradient(92deg, #0e7490, #6d28d9 55%, #be185d);
+        -webkit-background-clip: text; background-clip: text; color: transparent;
+      }
+    }
+    .aur__btn { color: #14161f; background: #ffd166; }
+    .aur__field input { background: rgba(255, 255, 255, 0.78); color: #14161f; border-color: rgba(20, 22, 31, 0.10); }
+    .aur__section { border-top-color: rgba(20, 22, 31, 0.08); background: #eef0f8; }
+    .aur__table th, .aur__table td { border-bottom-color: rgba(20, 22, 31, 0.08); }
+    .aur__note { border-inline-start-color: #0e7490; }
+    .aur :is(a, button):focus-visible { outline-color: #8a5a00; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .aur__sky, .aur__blob, .aur__conic { animation: none !important; }
+    .aur__sky { filter: none; }
+  }
+  @media (prefers-contrast: more) {
+    .aur__panel { background: #05010f; border-color: #f4f5fa; }
+    .aur__panel p, .aur__hint { color: #f4f5fa; }
+    .aur__grain { display: none; }
+  }
+  @media (forced-colors: active) {
+    .aur { background: Canvas; color: CanvasText; }
+    .aur__blob, .aur__conic, .aur__grain { display: none; }
+    .aur__panel { background: Canvas; border: 1px solid CanvasText; backdrop-filter: none; -webkit-backdrop-filter: none; }
+    .aur__headline { color: CanvasText; background-image: none; }
+    .aur__btn { background: ButtonFace; color: ButtonText; border-color: ButtonBorder; }
+    .aur :is(a, button):focus-visible { outline: 3px solid Highlight; }
+  }
+  @media (max-width: 640px) {
+    .aur__blob { width: 70vmax; height: 70vmax; }
+    .aur__conic { filter: blur(48px) saturate(1.3); }
+    .aur__stage-content { min-height: 88svh; }
+  }
+</style>
+</head>
+<body>
+  <!-- HERO: the aurora stage — dark base + static blooms + governed drift -->
+  <section class="aur" id="hero" aria-label="Aurora hero">
+    <div class="aur__sky" aria-hidden="true">
+      <div class="aur__conic"></div>
+      <div class="aur__blob aur__blob--indigo"></div>
+      <div class="aur__blob aur__blob--teal"></div>
+      <div class="aur__blob aur__blob--pink"></div>
+    </div>
+    <div class="aur__grain" aria-hidden="true"></div>
+
+    <div class="aur__stage-content">
+      <div class="aur__controls">
+        <!-- 2.3.3 beyond-AAA: ambient motion is user-stoppable -->
+        <button type="button" class="aur__btn" id="toggle" aria-pressed="false">Pause drift</button>
+        <span class="aur__hint" id="hint" aria-live="polite">The sky drifts — pause it any time.</span>
+      </div>
+
+      <h1 class="aur__headline">Ship above the weather</h1>
+      <div class="aur__panel">
+        <p>
+          Four hues on a mandatory dark base — indigo, teal, pink, violet — blurred once
+          and drifted by transform alone. Every word you are reading sits on a glass
+          panel measured against the <strong>worst spot</strong> of the gradient (the
+          teal bloom), not the average: with the canon&rsquo;s 0.55-alpha panel this
+          paragraph fails at 3.09:1; at the patched 0.70 it holds 4.76:1 while the sky
+          moves behind it.
+        </p>
+      </div>
+
+      <div class="aur__panel" style="max-width: 24rem">
+        <!-- Forms live ON panels, never on the raw gradient (canon law). -->
+        <form class="aur__field" onsubmit="return false">
+          <label for="email">Get the launch notes</label>
+          <input id="email" type="email" name="email" placeholder="you@studio.dev" autocomplete="email" />
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- Anatomy section: the stable plane explains the effect -->
+  <section class="aur__section">
+    <h2>The anatomy of the sky</h2>
+    <p>
+      Aurora UI is an accent backdrop, not a content surface: the moving layers are
+      decorative (aria-hidden, pointer-transparent), the dark base is mandatory —
+      aurora over white dies — and the palette caps at four hues because more muddies
+      to brown. What reads as one glowing sky is four kinds of layer:
+    </p>
+    <table class="aur__table">
+      <thead><tr><th scope="col">Layer</th><th scope="col">Role</th><th scope="col">Cost</th></tr></thead>
+      <tbody>
+        <tr><td>Static radial blooms</td><td>the flat design — also the reduced-motion state</td><td>painted once, never animated</td></tr>
+        <tr><td>Blob layers ×3</td><td>oversized blurred color fields, screen-blended</td><td>blur rasterized once; transform drift at 60fps</td></tr>
+        <tr><td>Conic ribbon</td><td>blur(80px) + saturate(1.4) melts stops into light</td><td>slow 18s sweep</td></tr>
+        <tr><td>Hue-rotate sky</td><td>cycles the whole palette</td><td>44s — weather, not strobe</td></tr>
+      </tbody>
+    </table>
+    <p class="aur__note">
+      Grain is one SVG turbulence tile overlaid at 5% — it kills the banding that
+      betrays gradient renders on cheap panels. The pause button above is the 2.3.3
+      user control; your OS reduced-motion setting freezes the sky permanently.
+    </p>
+  </section>
+
+  <script>
+    // The drift governor: pause/play toggle + live reduced-motion tracking.
+    // All motion lives in CSS keyframes; this only flips a class.
+    (function () {
+      var hero = document.getElementById('hero');
+      var toggle = document.getElementById('toggle');
+      var hint = document.getElementById('hint');
+      if (!hero || !toggle) return;
+      var reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+      function sync() {
+        var drifting = !reduce.matches && toggle.getAttribute('aria-pressed') === 'false';
+        hero.classList.toggle('is-paused', !drifting);
+        toggle.textContent = drifting ? 'Pause drift' : 'Play drift';
+        hint.textContent = reduce.matches
+          ? 'Drift frozen by your reduced-motion preference — the still sky is the design.'
+          : drifting ? 'The sky drifts — pause it any time.' : 'Drift paused.';
+      }
+      toggle.addEventListener('click', function () {
+        toggle.setAttribute('aria-pressed', String(toggle.getAttribute('aria-pressed') !== 'true'));
+        sync();
+      });
+      reduce.addEventListener('change', sync);
+      sync();
+    })();
+  </script>
+</body>
+</html>

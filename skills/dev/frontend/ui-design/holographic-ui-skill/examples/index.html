@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Holographic / Iridescent UI — skill demo</title>
+<style>
+  /* Condensed port of holographic.css so the demo is fully self-contained. */
+  :root {
+    --holo-stage: #06030c; --holo-ink: #f4f5fa; --holo-muted: #a7acc9;
+    --holo-focus: #67e8f9; --holo-action: #7c3aed;
+    --foil-1: #ff61d2; --foil-2: #fe9090; --foil-3: #ffd076;
+    --foil-4: #9dffb0; --foil-5: #67cfff;
+    --chroma-1: #60a5fa; --chroma-2: #22d3ee; --chroma-3: #f472b6;
+    --chroma-4: #fb7185; --chroma-5: #fbbf24;
+    --holo-panel: rgba(10, 8, 16, 0.78); --holo-border: rgba(255,255,255,0.16);
+    --holo-glare: rgba(255,255,255,0.15);
+    --holo-spin: 46s; --holo-sheen: 7s; --holo-slide: 9s;
+  }
+  @media (prefers-color-scheme: light) {
+    :root {
+      --holo-stage: #eef0f6; --holo-ink: #14161f; --holo-muted: #4d5366;
+      --holo-focus: #8a5a00; --holo-action: #6d28d9;
+      --holo-panel: rgba(255,255,255,0.78); --holo-border: rgba(20,22,31,0.14);
+      --holo-glare: rgba(255,255,255,0.30);
+    }
+    .hol__foil { opacity: 0.14; }
+    .hol__foil--veiled { opacity: 0.08; }
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; }
+  .hol {
+    position: relative; overflow: hidden; color: var(--holo-ink);
+    background:
+      radial-gradient(120% 90% at 50% -20%, rgba(124,58,237,0.20), transparent 60%),
+      var(--holo-stage);
+  }
+  .hol__foil {
+    position: absolute; inset: -45%;
+    background: conic-gradient(from 315deg at 50% 50%,
+      var(--foil-1) 0deg 34deg, var(--foil-2) 52deg 84deg,
+      var(--foil-3) 102deg 138deg, var(--foil-4) 156deg 196deg,
+      var(--foil-5) 214deg 246deg, var(--foil-1) 264deg 300deg,
+      var(--foil-2) 318deg 360deg);
+    filter: saturate(0.9) brightness(1.02);
+    animation: hol-spin var(--holo-spin) linear infinite; will-change: transform;
+  }
+  .hol__foil--veiled { opacity: 0.45; }
+  @keyframes hol-spin { to { transform: rotate(1turn); } }
+  .hol__sheen {
+    position: absolute; top: -20%; bottom: -20%; left: -60%; width: 40%;
+    background: linear-gradient(105deg, transparent 0%,
+      rgba(255,255,255,0.10) 35%, rgba(255,255,255,0.26) 50%,
+      rgba(255,255,255,0.10) 65%, transparent 100%);
+    transform: translateX(-130%) skewX(-18deg);
+    animation: hol-sheen var(--holo-sheen) cubic-bezier(0.45,0,0.3,1) infinite;
+    pointer-events: none;
+  }
+  @keyframes hol-sheen { to { transform: translateX(480%) skewX(-18deg); } }
+  .hol__grain {
+    position: absolute; inset: 0; opacity: 0.05; mix-blend-mode: overlay;
+    pointer-events: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  .hol__stage-content { position: relative; z-index: 3; }
+  .hol__tilt {
+    position: relative;
+    transform: perspective(1000px) rotateX(var(--holo-rx,0deg)) rotateY(var(--holo-ry,0deg));
+    transform-style: preserve-3d;
+    transition: transform 0.65s cubic-bezier(0.2,0.9,0.3,1.2);
+  }
+  .hol__tilt.is-live { transition: transform 0.07s linear; }
+  .hol__glare {
+    position: absolute; inset: 0; z-index: 1; pointer-events: none;
+    background: radial-gradient(circle at var(--holo-gx,50%) var(--holo-gy,50%),
+      var(--holo-glare), transparent 55%);
+  }
+  .hol__panel {
+    position: relative; z-index: 3; background: var(--holo-panel);
+    -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+    border: 1px solid var(--holo-border); border-radius: 22px; padding: 40px 44px;
+  }
+  .hol__plate {
+    position: absolute; z-index: 3; left: 12px; right: 12px; bottom: 12px;
+    background: var(--holo-panel); border: 1px solid var(--holo-border);
+    border-radius: 12px; padding: 14px 16px;
+  }
+  .hol__headline {
+    color: var(--holo-ink); font-size: clamp(2.4rem, 6vw, 4rem);
+    font-weight: 800; letter-spacing: -0.02em; line-height: 1.06; margin: 0 0 16px;
+  }
+  @supports ((background-clip: text) or (-webkit-background-clip: text)) {
+    .hol__headline {
+      background-image: linear-gradient(90deg,
+        var(--chroma-1) 0%, var(--chroma-2) 18%, var(--chroma-3) 36%,
+        var(--chroma-4) 55%, var(--chroma-5) 74%, var(--chroma-1) 100%);
+      background-size: 250% 100%;
+      -webkit-background-clip: text; background-clip: text;
+      color: transparent; -webkit-text-fill-color: transparent;
+    }
+    .hol.is-drifting .hol__headline { animation: hol-slide var(--holo-slide) linear infinite; }
+  }
+  @keyframes hol-slide { from { background-position: 0% 50%; } to { background-position: 250% 50%; } }
+  .hol__shimmer {
+    background-image: linear-gradient(110deg, transparent 30%, var(--holo-ink) 50%, transparent 70%);
+    background-size: 200% 100%;
+    -webkit-background-clip: text; background-clip: text;
+    color: transparent; -webkit-text-fill-color: transparent;
+  }
+  .hol.is-drifting .hol__shimmer { animation: hol-slide 4.5s linear infinite; }
+  .hol__btn {
+    display: inline-block; background: var(--holo-action); color: #fff;
+    font-weight: 600; font-size: 1rem; border: 0; border-radius: 999px;
+    padding: 13px 26px; cursor: pointer;
+  }
+  .hol__btn:hover { filter: brightness(1.14); }
+  .hol__btn--ghost { background: transparent; color: var(--holo-ink);
+    border: 1px solid rgba(255,255,255,0.28); }
+  .hol :is(a,button):focus-visible, .hol__field input:focus-visible {
+    outline: 3px solid var(--holo-focus); outline-offset: 2px; }
+  .hol__field { display: grid; gap: 7px; }
+  .hol__field label { font-size: 0.9rem; color: var(--holo-muted); }
+  .hol__field input {
+    background: rgba(255,255,255,0.07); color: var(--holo-ink);
+    border: 1px solid rgba(255,255,255,0.22); border-radius: 10px;
+    padding: 12px 14px; font-size: 1rem; width: 100%;
+  }
+  .hol.is-paused .hol__foil, .hol.is-paused .hol__sheen,
+  .hol.is-paused .hol__headline, .hol.is-paused .hol__shimmer {
+    animation-play-state: paused;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .hol__foil, .hol__sheen, .hol__headline, .hol__shimmer { animation: none !important; }
+    .hol__foil { transform: rotate(0deg); }
+    .hol__headline { background-position: 55% 50%; }
+    .hol__tilt { transform: none !important; transition: none; }
+    .hol__glare { display: none; }
+  }
+  @media (prefers-contrast: more) {
+    .hol__foil, .hol__sheen, .hol__glare, .hol__grain { display: none; }
+    .hol { background: var(--holo-stage); }
+    .hol__panel { background: #0a0810; -webkit-backdrop-filter: none;
+      backdrop-filter: none; border-color: rgba(255,255,255,0.55); }
+    .hol__headline { background-image: none; -webkit-text-fill-color: currentColor;
+      color: var(--holo-ink); }
+  }
+  @media (max-width: 640px) {
+    .hol__foil { inset: -20%; }
+    .hol__tilt { transform: none !important; }
+    .hol__panel { padding: 28px 22px; }
+    .hol__cards { grid-template-columns: 1fr; }
+  }
+  /* Demo layout */
+  .hero { padding: 72px 24px 84px; }
+  .hero-inner { max-width: 880px; margin: 0 auto; }
+  .eyebrow { font-size: 0.85rem; color: var(--holo-muted); letter-spacing: 0.16em;
+    text-transform: uppercase; margin-bottom: 18px; }
+  .lede { margin: 0 0 26px; }
+  .cta-row { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; margin-bottom: 30px; }
+  .hero-form { max-width: 420px; }
+  .hol__cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 26px;
+    max-width: 980px; margin: 0 auto; padding: 0 24px 40px; }
+  .hol__card {
+    width: 100%; aspect-ratio: 5 / 7; border-radius: 18px; overflow: hidden;
+    border: 1px solid rgba(255,255,255,0.18);
+    box-shadow: 0 34px 70px -28px rgba(0,0,0,0.9); cursor: default;
+  }
+  .hol__card .hol__foil { inset: -45%; }
+  .card-art { position: absolute; inset: 0; }
+  .card-art .hol__sheen { z-index: 1; }
+  .hol__plate h3 { font-size: 1.05rem; margin: 0 0 4px; }
+  .hol__plate p { font-size: 0.8rem; color: var(--holo-muted); margin: 0; }
+  .anatomy { max-width: 880px; margin: 0 auto; padding: 56px 24px 80px;
+    background: var(--holo-stage); color: var(--holo-ink); position: relative; z-index: 3; }
+  .anatomy table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+  .anatomy th, .anatomy td { text-align: left; padding: 10px 12px;
+    border-bottom: 1px solid rgba(255,255,255,0.12); color: var(--holo-muted); }
+  .anatomy th { color: var(--holo-ink); }
+  .anatomy h2 { margin: 0 0 8px; font-size: 1.5rem; }
+</style>
+</head>
+<body>
+
+  <!-- HERO: stage (foil veiled + sheen + grain) behind one glass panel -->
+  <section class="hol hol--hero is-drifting" data-holo-stage>
+    <div class="hol__foil hol__foil--veiled" aria-hidden="true"></div>
+    <div class="hol__sheen" aria-hidden="true"></div>
+    <div class="hol__grain" aria-hidden="true"></div>
+    <div class="hol__stage-content hero">
+      <div class="hero-inner hol__panel">
+        <p class="eyebrow">Skill 15 · Holographic / Iridescent UI</p>
+        <h1 class="hol__headline">Prism drop 07</h1>
+        <p class="lede">Spectrum surfaces that shift with angle and pointer —
+          <span class="hol__shimmer">limited foil run</span> — over the darkest
+          stage in the series. Every panel is a measured scrim: foil peaks at
+          luminance 0.82, so panels ride at alpha 0.78.</p>
+        <div class="cta-row">
+          <button class="hol__btn" type="button">Shop the drop</button>
+          <button class="hol__btn hol__btn--ghost" type="button"
+            id="holo-pause" aria-pressed="false">Pause drift</button>
+        </div>
+        <form class="hero-form hol__field" onsubmit="return false">
+          <label for="holo-mail">Get the restock alert</label>
+          <input id="holo-mail" type="email" placeholder="you@studio.example"
+            autocomplete="email">
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- COLLECTIBLE CARDS: pointer tilt + glare, plates above the glare -->
+  <div class="hol__cards">
+    <article class="hol__card hol__tilt" data-holo-card>
+      <div class="card-art">
+        <div class="hol__foil" aria-hidden="true"></div>
+        <div class="hol__sheen" aria-hidden="true"></div>
+      </div>
+      <div class="hol__glare" aria-hidden="true"></div>
+      <div class="hol__plate">
+        <h3>Nebula Drifter</h3>
+        <p>#042 · LEGENDARY · 1/500</p>
+      </div>
+    </article>
+    <article class="hol__card hol__tilt" data-holo-card data-max="10">
+      <div class="card-art">
+        <div class="hol__foil" aria-hidden="true"></div>
+        <div class="hol__sheen" aria-hidden="true"></div>
+      </div>
+      <div class="hol__glare" aria-hidden="true"></div>
+      <div class="hol__plate">
+        <h3>Chrome Koi</h3>
+        <p>#118 · RARE · 40/500</p>
+      </div>
+    </article>
+    <article class="hol__card hol__tilt" data-holo-card>
+      <div class="card-art">
+        <div class="hol__foil" aria-hidden="true"></div>
+        <div class="hol__sheen" aria-hidden="true"></div>
+      </div>
+      <div class="hol__glare" aria-hidden="true"></div>
+      <div class="hol__plate">
+        <h3>Prism Moth</h3>
+        <p>#207 · COMMON · open</p>
+      </div>
+    </article>
+  </div>
+
+  <!-- ANATOMY: what each layer does and what it costs -->
+  <section class="anatomy">
+    <h2>Holo card anatomy</h2>
+    <table>
+      <tr><th scope="col">Layer</th><th scope="col">Job</th><th scope="col">Cost / law</th></tr>
+      <tr><td>Foil</td><td>Clustered conic bands; the banding IS the cue</td>
+        <td>filter once; rotates by transform only</td></tr>
+      <tr><td>Sheen</td><td>One specular stripe sliding across</td>
+        <td>transform-only; 7s period, no strobe</td></tr>
+      <tr><td>Glare</td><td>Pointer radial highlight</td>
+        <td>z-index 1 — never under a text plate</td></tr>
+      <tr><td>Plate</td><td>Where text lives on a tilting card</td>
+        <td>scrim 0.78; no backdrop-filter (per-frame raster)</td></tr>
+      <tr><td>Panel</td><td>Static glass over the spectrum</td>
+        <td>backdrop-filter allowed — it never transforms</td></tr>
+    </table>
+    <p style="margin-top:18px">Keep holo cards to a handful per viewport: blend
+      and tilt repaint every frame. Text on raw foil is dark ink (7.46:1 at the
+      worst stop) — white on foil measures 1.21–2.66:1 and never ships.</p>
+  </section>
+
+<script>
+  /* Inline driver: the tilt engine (mirrors holographic.js) + stage init
+     + the Pause-drift toggle. Self-contained — no external script needed. */
+  (function () {
+    'use strict';
+    var reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+    var fine = window.matchMedia('(hover: hover) and (pointer: fine)');
+
+    function createHoloCard(el, max) {
+      var target = { rx: 0, ry: 0, gx: 50, gy: 50 };
+      var state = { rx: 0, ry: 0, gx: 50, gy: 50 };
+      var raf = 0;
+      function apply() {
+        el.style.setProperty('--holo-rx', state.rx.toFixed(2) + 'deg');
+        el.style.setProperty('--holo-ry', state.ry.toFixed(2) + 'deg');
+        el.style.setProperty('--holo-gx', state.gx.toFixed(1) + '%');
+        el.style.setProperty('--holo-gy', state.gy.toFixed(1) + '%');
+      }
+      function tick() {
+        var live = false;
+        for (var k in target) {
+          var d = target[k] - state[k];
+          if (Math.abs(d) > 0.05) { state[k] += d * 0.18; live = true; }
+          else { state[k] = target[k]; }
+        }
+        apply();
+        raf = live ? requestAnimationFrame(tick) : 0;
+      }
+      el.addEventListener('pointermove', function (e) {
+        if (reduce.matches || !fine.matches) return;
+        var r = el.getBoundingClientRect();
+        var px = (e.clientX - r.left) / r.width;
+        var py = (e.clientY - r.top) / r.height;
+        target.ry = (px - 0.5) * 2 * max;
+        target.rx = (0.5 - py) * 2 * max;
+        target.gx = px * 100; target.gy = py * 100;
+        el.classList.add('is-live');
+        if (!raf) raf = requestAnimationFrame(tick);
+      });
+      el.addEventListener('pointerleave', function () {
+        el.classList.remove('is-live');
+        target.rx = 0; target.ry = 0; target.gx = 50; target.gy = 50;
+        if (!raf) raf = requestAnimationFrame(tick);
+      });
+    }
+
+    document.querySelectorAll('[data-holo-card]').forEach(function (el) {
+      createHoloCard(el, Number(el.dataset.max || 14));
+    });
+
+    var stage = document.querySelector('.hol--hero');
+    var btn = document.getElementById('holo-pause');
+    function syncPause() {
+      var paused = stage.classList.contains('is-paused');
+      btn.setAttribute('aria-pressed', String(paused));
+      btn.textContent = paused ? 'Resume drift' : 'Pause drift';
+    }
+    btn.addEventListener('click', function () {
+      stage.classList.toggle('is-paused');
+      stage.classList.toggle('is-drifting');
+      syncPause();
+    });
+    syncPause();
+  })();
+</script>
+</body>
+</html>

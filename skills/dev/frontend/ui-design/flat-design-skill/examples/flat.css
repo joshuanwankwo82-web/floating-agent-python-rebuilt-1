@@ -1,0 +1,217 @@
+/* ==========================================================================
+   flat.css — Flat Design: solid color, honest geometry, LOUD affordances
+   --------------------------------------------------------------------------
+   Lineage (verified, SKILL.md): Swiss/International Typographic Style
+   (1950s) -> Microsoft Metro (Zune 2006 -> Windows Phone 7 2010 ->
+   Windows 8 2012) -> Apple iOS 7 (2013, ends skeuomorphism) -> Google
+   Material Design (2014, adds elevation back = "flat 2.0").
+
+   THE TREND'S DOCUMENTED WOUND (NN/g, 2015-2018): flat removed the 3D
+   cues that signaled clickability -> "click uncertainty". Measured
+   consequences: weak signifiers require more user effort; long exposure
+   conditions users to click-and-hover uncertainly (operant conditioning);
+   older adults perform objectively worse on flat UIs. NN/g's law:
+     - NEVER style linked text like static text.
+     - Buttons must "at least vaguely look like physical buttons".
+     - AVOID ghost buttons; never as the primary action.
+     - Fields look hollow; buttons look raised (A List Apart, 2013).
+
+   COLOR DOES DOUBLE DUTY when shadows are gone (NameThatUI's rule):
+   4.5:1 for text AND 3:1 for control boundaries. Measured below —
+   including the famous community hexes that FAIL both tests:
+     white on Emerald #2ecc71 2.10:1 · Turquoise #1abc9c 2.41:1 ·
+     Peter River #3498db 3.15:1 · Alizarin #e74c3c 3.82:1 (all FAIL body;
+     Peter River vs Clouds bg 2.75:1 also fails the 3:1 boundary).
+   Passing family assignments are in the token block. Nothing pretends
+   to be lit; everything announces what it does.
+   ========================================================================== */
+
+/* --- 1. Tokens: the Designmodo Flat UI family, role-assigned by measurement */
+:root {
+  --flat-bg: #ecf0f1;                 /* Clouds — the classic flat canvas     */
+  --flat-surface: #ffffff;
+  --flat-ink: #2c3e50;                /* Midnight Blue — text 9.57:1 on bg    */
+  --flat-muted: #34495e;              /* Wet Asphalt — secondary 8.10:1 on bg */
+  --flat-line: #7f8c8d;               /* Asbestos — control borders 3.03:1 ✓  */
+  --flat-hairline: #bdc3c7;           /* Silver — DECORATION only (1.55:1)    */
+  --flat-action: #2471a3;             /* deepened Peter River: white 5.30:1,  */
+                                      /*   boundary 4.61:1 — BOTH pass        */
+  --flat-action-hover: #21618c;       /* white 6.66:1                         */
+  --flat-action-active: #1a5276;      /* white 8.36:1                         */
+  --flat-info: #2980b9;               /* Belize Hole: white 4.30:1 ✓          */
+  --flat-success: #2ecc71;            /* Emerald: INK text 5.23:1 (white 2.10 FAIL) */
+  --flat-warning: #f1c40f;            /* Sun Flower: ink 6.61:1 (white 1.66 FAIL)   */
+  --flat-danger: #c0392b;             /* Pomegranate: white 5.44:1 ✓          */
+  --flat-danger-bright: #e74c3c;      /* Alizarin: large-text/badges ONLY 3.82:1 */
+  --flat-ring: #2c3e50;               /* ink ring on light surfaces           */
+  --flat-font: Roboto, "Helvetica Neue", system-ui, -apple-system, Arial, sans-serif;
+  --flat-dur: 150ms;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --flat-bg: #22303f;               /* deep slate: Clouds text 11.71:1      */
+    --flat-surface: #2c3e50;          /* Midnight panel: Clouds 9.57:1        */
+    --flat-ink: #ecf0f1;
+    --flat-muted: #bdc3c7;            /* Silver text: 6.17:1 panel / 7.55 stage */
+    --flat-line: #7f8c8d;             /* Asbestos: 3.16:1 on Midnight ✓       */
+    --flat-hairline: #34495e;
+    --flat-action: #5dade2;           /* lightened Peter River: ink text      */
+    --flat-action-hover: #85c1e9;
+    --flat-action-active: #aed6f1;
+    --flat-ring: #f1c40f;             /* Sun Flower ring: 6.61:1 on Midnight  */
+  }
+}
+
+/* --- 2. Base: typography and geometry do the hierarchy ---------------------- */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: var(--flat-font);
+  line-height: 1.6;
+  color: var(--flat-ink);
+  background: var(--flat-bg);
+}
+.wrap { max-width: 60rem; margin-inline: auto; }
+.section { padding: clamp(2.5rem, 8vh, 4.5rem) clamp(1rem, 5vw, 2rem); }
+.section--surface { background: var(--flat-surface); }
+
+h1, h2, h3 { line-height: 1.15; letter-spacing: -0.01em; }
+h1 { font-size: clamp(2.2rem, 6vw, 3.4rem); font-weight: 700; }
+h2 { font-size: 1.8rem; font-weight: 700; }
+
+/* Metro-style caps label: the typographic section marker */
+.label {
+  display: inline-block;
+  font-size: 0.8rem; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.14em;
+  color: var(--flat-muted);
+}
+
+/* --- 3. Buttons: raised-by-shape, not by shadow ------------------------------
+   Flat's compromise with NN/g: solid fill + real size + a darker-fill
+   hover ladder (the Material recipe, measured per step). Primary is
+   NEVER a ghost. Secondary is a STRENGTHENED outline: 2px compliant
+   border + hover fill (the thin-border ghost is the banned weak form). */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 44px;
+  padding: 0.65rem 1.6rem;
+  font: inherit; font-weight: 700;
+  border-radius: 4px;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color var(--flat-dur) ease, color var(--flat-dur) ease,
+              border-color var(--flat-dur) ease;
+}
+.btn--primary {
+  background: var(--flat-action);
+  color: #ffffff;                     /* 5.30:1 light / ink-on-light dark     */
+  border: 1px solid transparent;
+}
+.btn--primary:hover  { background: var(--flat-action-hover); }
+.btn--primary:active { background: var(--flat-action-active); }
+
+.btn--secondary {
+  background: var(--flat-surface);
+  color: var(--flat-ink);
+  border: 2px solid var(--flat-line); /* strengthened ghost: 3.03:1, 2px      */
+}
+.btn--secondary:hover { background: var(--flat-bg); border-color: var(--flat-ink); }
+
+.btn--danger { background: var(--flat-danger); color: #ffffff; }   /* 5.44:1 */
+
+/* --- 4. Links: the strongest signifier flat design still has -----------------
+   Color ALONE is the banned form (1.4.1 + NN/g). Underline is default. */
+a { color: var(--flat-info); text-decoration: underline; text-underline-offset: 3px; }
+a:hover { text-decoration-thickness: 2px; }
+
+/* --- 5. Fields: hollow, bordered, labeled -------------------------------------
+   A List Apart's 2013 doctrine, kept: fields look hollow (surface fill
+   + compliant border). Placeholder is a hint at a measured grey with
+   Firefox's opacity normalized. Labels are visible and persistent.     */
+.field { display: grid; gap: 0.4rem; max-width: 26rem; }
+.field label { font-weight: 700; font-size: 0.95rem; }
+.field .hint { font-size: 0.85rem; color: var(--flat-muted); }
+.field input {
+  font: inherit; color: var(--flat-ink);
+  background: var(--flat-surface);    /* hollow = surface fill + real border  */
+  border: 2px solid var(--flat-line); /* 3.03:1 — the visible "empty" shape   */
+  border-radius: 4px;
+  padding: 0.65rem 0.8rem;
+  min-height: 44px;
+}
+.field input::placeholder {
+  color: var(--flat-muted);           /* 8.10:1 — NOT the failing 3.48 grey   */
+  opacity: 1;                         /* Firefox dims placeholders by default */
+}
+
+/* --- 6. Alerts: solid blocks, glyph + word, never color alone (1.4.1) -------- */
+.alert {
+  display: flex; gap: 0.8rem; align-items: flex-start;
+  padding: 1rem 1.2rem;
+  border-radius: 4px;
+  border-inline-start: 6px solid var(--flat-ink); /* non-color structure rule */
+  font-weight: 500;
+}
+.alert strong { display: block; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.1em; }
+.alert--success { background: var(--flat-success); color: var(--flat-ink); }  /* 5.23:1 */
+.alert--warning { background: var(--flat-warning); color: var(--flat-ink); }  /* 6.61:1 */
+.alert--danger  { background: var(--flat-danger);  color: #ffffff; }          /* 5.44:1 */
+.alert--info    { background: var(--flat-info);    color: #ffffff; }          /* 4.30:1 */
+
+/* --- 7. Tiles: solid fills pass the boundary test or carry a border ----------
+   Decorative fills on Clouds MUST clear 3:1 (Peter River at 2.75 is
+   the documented near-miss): these three do. Glyphs are aria-hidden;
+   the tile's heading carries the meaning.                              */
+.tiles { display: grid; gap: 1.2rem; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.tile {
+  padding: 1.4rem; border-radius: 4px; color: #ffffff;
+}
+.tile--wisteria   { background: #8e44ad; }  /* boundary 4.07:1 / white 4.67:1 */
+.tile--belize     { background: #2980b9; }  /* boundary 3.75:1 / white 4.30:1 */
+.tile--pomegranate{ background: #c0392b; }  /* boundary 4.74:1 / white 5.44:1 */
+.tile svg { display: block; margin-bottom: 0.7rem; }
+.tile h3 { font-size: 1.05rem; margin-bottom: 0.3rem; }
+.tile p { font-size: 0.92rem; line-height: 1.5; color: inherit; }
+
+/* --- 8. Icon button: named, 44px, visible boundary --------------------------- */
+.icon-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 44px; height: 44px;
+  background: var(--flat-surface);
+  color: var(--flat-ink);
+  border: 2px solid var(--flat-line);
+  border-radius: 4px; cursor: pointer;
+  transition: background-color var(--flat-dur) ease;
+}
+.icon-btn:hover { background: var(--flat-bg); }
+
+/* --- 9. Focus: the ring flat design must never delete -------------------------
+   Light: ink ring (9.57:1). Dark: Sun Flower (6.61:1). The yellow ring
+   on LIGHT surfaces is a trap (1.45:1 vs Clouds) — theme-specific.     */
+:is(a, button, input):focus-visible {
+  outline: 3px solid var(--flat-ring);
+  outline-offset: 2px;
+}
+
+/* --- 10. Escape hatches -------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none; }
+}
+@media (prefers-contrast: more) {
+  .btn--secondary, .field input, .icon-btn { border-color: var(--flat-ink); }
+  .alert { border-inline-start-width: 8px; }
+}
+@media (forced-colors: active) {
+  .btn--primary { background: ButtonText; color: ButtonFace; border-color: ButtonText; }
+  .btn--secondary { border-color: ButtonBorder; color: ButtonText; background: ButtonFace; }
+  .field input { border-color: ButtonBorder; background: Field; color: FieldText; }
+  .alert { background: Canvas; color: CanvasText; border-color: CanvasText; }
+  .tile { background: Canvas; color: CanvasText; border: 2px solid CanvasText; }
+  :is(a, button, input):focus-visible { outline: 3px solid Highlight; }
+}
+
+/* --- 11. Responsive ------------------------------------------------------------ */
+@media (max-width: 760px) {
+  .tiles { grid-template-columns: 1fr; }
+}

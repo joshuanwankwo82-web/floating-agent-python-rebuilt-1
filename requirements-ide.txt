@@ -1,0 +1,5 @@
+# Standalone IDE only (Qt Quick / QML). No voice/model/browser stack or API key required.
+PySide6>=6.5
+Pillow>=10.0
+# Optional: richer Problems-panel diagnostics (falls back to plain Python syntax checks).
+pyflakes>=3.0

@@ -1,0 +1,122 @@
+/* ==========================================================================
+   clay.css — Claymorphism (fluffy 3D) tokens, surfaces, and safety rails
+   --------------------------------------------------------------------------
+   The recipe (verified against Malewicz Dec-2021 + Smashing/Bece, 2026-12):
+     1. Colored pastel fill — INDEPENDENT of the page background (the
+        advantage over neumorphism: contrast comes from the fill itself)
+     2. TWO inner shadows: light at top-left (sheen), darker at bottom-right
+        (thickness) — `inset` pair, hue-matched to the fill, NEVER gray
+     3. ONE outer drop shadow, hue-matched, often larger than Material norms
+        (Malewicz: X-axis offset is allowed — "breaks conventional rules")
+     4. Oversized radii — 24–32px cards, ≥ 16px buttons, pills for chips
+
+   Browser truth: box-shadow + border-radius only. Baseline everywhere incl.
+   IE9+ — no @supports gate, no prefixes, no GPU cost. True inflation
+   (curved silhouette) needs SVG/vector art; CSS approximates the VOLUME.
+   ========================================================================== */
+
+/* --- 1. Tokens: hue-matched shadow family, never neutral gray --------------
+   Contrast, measured (see SKILL.md table): ink #2D3557 ≥ 9.67:1 on every
+   clay fill; accent #4f46e5 carries white text at 6.29:1. Malewicz's
+   signature #6C63FF = 4.32:1 with white — AA-large only, NOT for body
+   labels: kept as decorative fill only.                                   */
+:root {
+  --clay-page: #f3e8ff;               /* tinted page — pure #fff erases glow */
+  --clay-fill: #ffffff;               /* card clay */
+  --clay-fill-accent: #c9b6ff;        /* decorative colored clay */
+  --clay-ink: #2d3557;                /* 10.12:1 on page, 11.94:1 on white */
+  --clay-shade: 76 29 149;            /* RGB of hue-matched dark (violet)  */
+  --clay-drop-alpha: 0.30;            /* outer shadow */
+  --clay-shade-alpha: 0.28;           /* bottom-right inset */
+  --clay-light-alpha: 0.75;           /* top-left inset sheen */
+  --clay-radius: 28px;                /* cards; ≥ 16px buttons, pills chips */
+  --clay-depth: 10px;                 /* inset offsets (volume) */
+  --clay-blur: 22px;                  /* ≈ 2x depth */
+  --clay-drop-y: 24px;                /* outer shadow offset */
+  --clay-drop-blur: 48px;
+  --clay-accent: #4f46e5;             /* CTA fill: 6.29:1 with white text   */
+  --clay-ring: #4338ca;               /* focus ring: 6.70:1 on page         */
+}
+
+[data-theme="dark"] {
+  --clay-page: #2a2438;               /* dark plum — never pure black */
+  --clay-fill: #37304a;
+  --clay-fill-accent: #4b4270;
+  --clay-ink: #efe9ff;                /* 12.62:1 on dark page */
+  --clay-shade: 16 10 32;
+  --clay-drop-alpha: 0.45;
+  --clay-shade-alpha: 0.55;
+  --clay-light-alpha: 0.14;           /* dark themes: faint sheen */
+  --clay-accent: #4f46e5;             /* #efe9ff text on it = 5.32:1 */
+  --clay-ring: #a5b4fc;
+}
+
+/* --- 2. Base clay: 3-layer shadow = the whole style ---------------------- */
+.clay {
+  background: var(--clay-fill);
+  color: var(--clay-ink);
+  border: 0;                          /* clay has no outlines */
+  border-radius: var(--clay-radius);
+  box-shadow:
+    0 var(--clay-drop-y) var(--clay-drop-blur) rgb(var(--clay-shade) / var(--clay-drop-alpha)),
+    inset calc(-1 * var(--clay-depth)) calc(-1 * var(--clay-depth)) var(--clay-blur)
+      rgb(var(--clay-shade) / var(--clay-shade-alpha)),
+    inset var(--clay-depth) var(--clay-depth) var(--clay-blur)
+      rgb(255 255 255 / var(--clay-light-alpha));
+}
+
+.clay--accent  { background: var(--clay-fill-accent); }
+.clay--pill    { border-radius: 999px; }
+
+/* --- 3. Size variants: depth scales with element size -------------------- */
+.clay--card   { --clay-radius: 28px; --clay-depth: 10px; --clay-blur: 22px;
+                --clay-drop-y: 24px; --clay-drop-blur: 48px; padding: 2rem; }
+.clay--button { --clay-radius: 18px; --clay-depth: 6px;  --clay-blur: 12px;
+                --clay-drop-y: 12px; --clay-drop-blur: 24px; padding: 0.8rem 1.6rem;
+                cursor: pointer; font: inherit; font-weight: 700; }
+.clay--chip   { --clay-radius: 999px; --clay-depth: 4px; --clay-blur: 8px;
+                --clay-drop-y: 6px;  --clay-drop-blur: 14px; padding: 0.4rem 1rem; }
+
+/* --- 4. Interaction: press SQUASHES the clay ------------------------------
+   Active = smaller drop, deeper dark inset (clay compresses). CTA fills use
+   --clay-accent with white text (measured 6.29:1). Hover = gentle lift on
+   transform only; press swaps shadows (box-shadow interpolation is fine
+   here — same inset structure on both ends, unlike neumorphism).          */
+.clay--button:hover  { transform: translateY(-2px); }
+.clay--button:active {
+  transform: translateY(0);
+  box-shadow:
+    0 4px 12px rgb(var(--clay-shade) / var(--clay-drop-alpha)),
+    inset calc(-1 * var(--clay-depth)) calc(-1 * var(--clay-depth)) var(--clay-blur)
+      rgb(var(--clay-shade) / calc(var(--clay-shade-alpha) + 0.12)),
+    inset var(--clay-depth) calc(var(--clay-depth) / 2) var(--clay-blur)
+      rgb(255 255 255 / calc(var(--clay-light-alpha) * 0.5));
+  transition-duration: 60ms;
+}
+.clay--button--cta { background: var(--clay-accent); color: #ffffff; }
+.clay--interactive { transition: transform 140ms ease, box-shadow 140ms ease; }
+
+.clay:focus-visible {
+  outline: 3px solid var(--clay-ring);
+  outline-offset: 3px;
+}
+
+/* --- 5. Escape hatches ----------------------------------------------------- */
+@media (prefers-contrast: more) {
+  .clay {
+    box-shadow: 0 2px 6px rgb(var(--clay-shade) / 0.4);
+    border: 1px solid var(--clay-ink);
+  }
+}
+
+@media (forced-colors: active) {
+  .clay { background: Canvas; border: 1px solid CanvasText; box-shadow: none; }
+  .clay--button--cta { background: ButtonFace; color: ButtonText; }
+  .clay:focus-visible { outline: 3px solid Highlight; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .clay--interactive, .clay--button:hover, .clay--button:active {
+    transition: none; transform: none;
+  }
+}

@@ -1,0 +1,312 @@
+/* ============================================================================
+   retro-futurism.css — Skill #18: Retro-Futurism Design UI
+   Yesterday's vision of tomorrow: synthwave horizon (grid + slit-scan sun +
+   chrome headline) and cassette-futurism phosphor (green/amber CRT terminal).
+
+   Four measured laws this file encodes:
+   1. THE GLOW LAW: glow is a halo, not the color — the BASE stop must pass
+      contrast with the glow OFF (measured below; never count bloom as
+      contrast). Gradient-clipped chrome text glows via stacked drop-shadow
+      FILTERS; solid neon text glows via text-shadow (text-shadow bleeds
+      through transparent glyph fills and must not be used on clipped text).
+   2. THE SCANLINE TAX: CRT stripes darken glyph rows too — contrast is
+      measured THROUGH the stripe. Phosphor green #4dff88: 14.62:1 raw →
+      6.04:1 under the 38% stripe — still AA. Heavy scanlines never sit
+      over small body text (the CRT-tool canon).
+   3. THE PHOSPHOR LAW: terminal mode is ONE hue — green OR amber — on a
+      near-black tube; no second chroma. Flicker is a faint breath (steps(1),
+      ≤8% dip, brief) and dies with reduced motion. "More contrast" drops
+      the glow/scanlines/bend but KEEPS the colors (the Phosphor-theme canon).
+      The phosphor pair is chosen to pass AA so deuteranopia users aren't
+      stranded by "classic" low-contrast green.
+   4. THE GRID LAW: the floor is a genuinely 3D plane — perspective() +
+      rotateX() with perspective-origin at the horizon — drifting exactly ONE
+      CELL per loop via transform (seamless, compositor-only). The sun is
+      slit-scanned by a repeating mask, not sliced into divs. Both are
+      aria-hidden decoration; no content ever depends on them.
+   ========================================================================== */
+
+/* --- 1. Tokens: every pair measured ----------------------------------------- */
+:root {
+  --rf-stage-hi: #2b0730;       /* upper sky */
+  --rf-stage-mid: #180629;      /* THE flat text-carrying ground */
+  --rf-stage-deep: #0a0410;     /* below the horizon */
+
+  --rf-ink: #f5ecff;            /* 16.71:1 on stage-mid */
+  --rf-muted: #b8a8d4;          /* 8.74:1 */
+  --rf-cyan: #01cdfe;           /* 10.18:1 — tube text, grid lines */
+  --rf-magenta: #ff71ce;        /* 7.75:1 — accents on dark */
+  --rf-yellow: #fede5d;         /* 14.42:1 — focus ring, hot stops */
+  --rf-pink: #ff2d95;           /* 5.53:1 — borders/sun only, large text */
+
+  --rf-tube: #0a100c;           /* phosphor tube ground */
+  --rf-green: #4dff88;          /* 14.62:1 on tube */
+  --rf-amber: #ffb000;          /* 10.49:1 on tube */
+  --rf-fill: #1b0b2e;           /* button/card fill */
+
+  --rf-scan-alpha: 0.38;        /* CRT stripe darkness — the measured tax */
+  --rf-drift: 2.2s;             /* one grid cell per loop */
+  --rf-roll: 6s;                /* scanline roll */
+  --rf-blink: 1.1s;             /* caret */
+}
+
+/* --- 2. The stage: sky, horizon, sun, grid — all decoration aria-hidden ----- */
+.rf {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(180deg,
+    var(--rf-stage-hi) 0%, var(--rf-stage-mid) 46%, var(--rf-stage-deep) 100%);
+  color: var(--rf-ink);
+  font-family: system-ui, 'Segoe UI', sans-serif;
+  line-height: 1.5;
+}
+.rf__stage-content { position: relative; z-index: 2; }
+
+/* THE SUN: one circle + vertical heat gradient + slit-scan mask on the lower
+   half + bloom behind. The horizon anchor "cannot lose its heat" (canon). */
+.rf__sun {
+  position: absolute;
+  left: 50%; bottom: 34%;
+  width: min(38vw, 340px); aspect-ratio: 1;
+  transform: translate(-50%, 42%);
+  border-radius: 50%;
+  background: linear-gradient(180deg, var(--rf-yellow) 0%, #ff9e4d 48%, var(--rf-pink) 100%);
+  box-shadow: 0 0 60px 26px rgba(255, 45, 149, 0.45);
+  -webkit-mask-image: repeating-linear-gradient(#000 0 9px, transparent 9px 15px);
+  mask-image: repeating-linear-gradient(#000 0 9px, transparent 9px 15px);
+}
+
+/* THE GRID: one element, two repeating gradients, tipped by rotateX with the
+   vanishing point AT the horizon. Drift = translate one cell (42px) in the
+   rotated axis — seamless loop, transform-only (the grid law). */
+.rf__grid {
+  position: absolute;
+  left: -50%; right: -50%; bottom: -2px;
+  height: 46%;
+  background-image:
+    linear-gradient(rgba(1, 205, 254, 0.55) 2px, transparent 2px),
+    linear-gradient(90deg, rgba(1, 205, 254, 0.55) 2px, transparent 2px);
+  background-size: 42px 42px;
+  transform-origin: 50% 0;
+  transform: perspective(340px) rotateX(62deg);
+  outline: 1px solid rgba(1, 205, 254, 0.35);   /* the horizon line itself */
+}
+.rf.is-drifting .rf__grid {
+  animation: rf-grid-drift var(--rf-drift) linear infinite;
+}
+@keyframes rf-grid-drift {
+  from { transform: perspective(340px) rotateX(62deg) translateY(0); }
+  to   { transform: perspective(340px) rotateX(62deg) translateY(42px); }
+}
+
+/* Starfield: dots of light above the horizon; JS seeds them, CSS twinkles. */
+.rf__star {
+  position: absolute;
+  background: #ffffff;
+  border-radius: 50%;
+  opacity: 0.6;
+  animation: rf-twinkle 3s ease-in-out infinite alternate;
+}
+@keyframes rf-twinkle { to { opacity: 0.12; } }
+
+/* --- 3. Chrome headline: measured stops, filter glow, fallback-first -------- */
+/*    The canon's gradient dips to a near-black band (#7a1150) which fails
+      3:1 large-text on this stage — lifted to #e9d5ff; the horizon-slice
+      look is carried by the hue jump (magenta→lavender), not a luminance dip.
+      Every stop below measures ≥ 3:1 on the stage for large text. */
+.rf__chrome {
+  color: var(--rf-ink);                        /* fallback BEFORE @supports */
+  font-size: clamp(2.8rem, 9vw, 6.5rem);
+  font-weight: 900;
+  line-height: 0.95;
+  letter-spacing: 0.01em;
+  margin: 0 0 14px;
+}
+@supports ((background-clip: text) or (-webkit-background-clip: text)) {
+  .rf__chrome {
+    background-image: linear-gradient(180deg,
+      #ffffff 8%, #ffd9f4 34%, var(--rf-magenta) 52%,
+      #e9d5ff 74%, #ffffff 96%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.7))
+            drop-shadow(0 0 22px rgba(255, 45, 149, 0.55));
+  }
+}
+
+/* Solid neon text: text-shadow IS allowed here — glyphs are solid-filled. */
+.rf__neon {
+  color: var(--rf-cyan);
+  text-shadow: 0 0 10px rgba(1, 205, 254, 0.8);
+}
+
+/* --- 4. THE PHOSPHOR TERMINAL (cassette futurism) --------------------------- */
+/*    One hue on a near-black tube: green OR amber — the phosphor law. */
+.rf-term {
+  position: relative;
+  overflow: hidden;
+  background: var(--rf-tube);
+  color: var(--rf-green);
+  border: 1px solid rgba(77, 255, 136, 0.35);
+  border-radius: 10px;
+  box-shadow: inset 0 0 28px rgba(77, 255, 136, 0.10);
+  font-family: ui-monospace, 'Share Tech Mono', 'JetBrains Mono', Menlo, monospace;
+  font-size: 0.92rem;
+  line-height: 1.6;
+  padding: 18px 20px 22px;
+  text-shadow: 0 0 7px rgba(77, 255, 136, 0.8);
+}
+.rf-term--amber {
+  color: var(--rf-amber);
+  border-color: rgba(255, 176, 0, 0.35);
+  box-shadow: inset 0 0 28px rgba(255, 176, 0, 0.10);
+  text-shadow: 0 0 7px rgba(255, 176, 0, 0.8);
+}
+.rf-term__bar {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 0.7rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  text-shadow: none;
+  border-bottom: 1px solid currentColor;
+  padding-bottom: 8px;
+  margin-bottom: 12px;
+  opacity: 0.85;
+}
+/* Scanlines: 2px dark of every 4px — the measured tax keeps green ≥ 6:1. */
+.rf-term::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(0deg,
+    transparent 0 2px,
+    rgba(0, 0, 0, var(--rf-scan-alpha)) 2px 4px);
+}
+.rf.is-drifting .rf-term::after {
+  animation: rf-roll var(--rf-roll) linear infinite;
+}
+@keyframes rf-roll { to { background-position: 0 48px; } }
+
+/* Flicker: a faint breath — steps(1), dips ≤ 8%, brief. Dies with reduce. */
+.rf.is-drifting .rf-term__body { animation: rf-flicker 3.4s steps(1) infinite; }
+@keyframes rf-flicker {
+  0%, 6%, 100% { opacity: 1; }
+  3% { opacity: 0.92; }
+  70% { opacity: 0.96; }
+}
+
+/* Caret: a solid block — no blinking without motion allowance. */
+.rf-term__caret {
+  display: inline-block;
+  width: 0.55ch;
+  height: 1.1em;
+  transform: translateY(0.14em);
+  background: currentColor;
+  text-shadow: none;
+}
+.rf.is-drifting .rf-term__caret { animation: rf-blink var(--rf-blink) steps(1) infinite; }
+@keyframes rf-blink { 50% { opacity: 0; } }
+
+/* --- 5. Neon controls ------------------------------------------------------- */
+.rf__btn {
+  display: inline-block;
+  background: var(--rf-fill);
+  color: var(--rf-cyan);                       /* 9.85:1 on the fill */
+  border: 2px solid var(--rf-cyan);
+  border-radius: 8px;
+  box-shadow: 0 0 14px rgba(1, 205, 254, 0.35), inset 0 0 10px rgba(1, 205, 254, 0.12);
+  font: 700 1rem/1.2 inherit;
+  font-family: inherit;
+  padding: 13px 24px;
+  cursor: pointer;
+  transition: box-shadow 140ms, transform 140ms;
+}
+.rf__btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 0 22px rgba(1, 205, 254, 0.6), inset 0 0 14px rgba(1, 205, 254, 0.2);
+}
+.rf__btn--magenta { color: var(--rf-magenta); border-color: var(--rf-magenta);
+  box-shadow: 0 0 14px rgba(255, 113, 206, 0.35), inset 0 0 10px rgba(255, 113, 206, 0.12); }
+.rf__btn--ghost { background: transparent; }
+
+.rf :is(a, button, input, [tabindex]):focus-visible {
+  outline: 3px solid var(--rf-yellow);         /* 14.42:1 — passes everywhere */
+  outline-offset: 2px;
+}
+.rf__field { display: grid; gap: 7px; }
+.rf__field label { font-size: 0.8rem; color: var(--rf-muted);
+  text-transform: uppercase; letter-spacing: 0.12em; }
+.rf__field input {
+  background: var(--rf-fill);
+  color: var(--rf-ink);
+  border: 1px solid rgba(1, 205, 254, 0.45);
+  border-radius: 8px;
+  padding: 12px 14px;
+  font-size: 1rem;
+}
+
+/* --- 6. Cards on the scene --------------------------------------------------- */
+.rf__card {
+  background: rgba(27, 11, 46, 0.72);
+  border: 1px solid rgba(255, 113, 206, 0.5);
+  border-radius: 10px;
+  box-shadow: 0 0 16px rgba(255, 45, 149, 0.22);
+  padding: 22px 24px;
+}
+.rf__card h3 { margin: 0 0 8px; font-size: 1.2rem; color: var(--rf-magenta); }
+.rf__card p { margin: 0; color: var(--rf-muted); font-size: 0.95rem; }
+
+/* --- 7. The pause law + escapes ---------------------------------------------- */
+.rf.is-paused .rf__grid,
+.rf.is-paused .rf__star,
+.rf.is-paused .rf-term::after,
+.rf.is-paused .rf-term__body,
+.rf.is-paused .rf-term__caret {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rf__grid, .rf__star, .rf-term::after, .rf-term__body, .rf-term__caret {
+    animation: none !important;
+  }
+  .rf-term__caret { animation: none; }        /* solid caret, no blink */
+}
+@media (prefers-contrast: more) {
+  /* The Phosphor-theme canon: drop the effects, KEEP the colors. */
+  .rf__chrome { filter: none; }
+  .rf__neon, .rf-term, .rf-term--amber { text-shadow: none; }
+  .rf-term::after { display: none; }
+  .rf__sun { box-shadow: none; }
+  .rf__btn { box-shadow: none; }
+  .rf__card { box-shadow: none; border-color: var(--rf-magenta); }
+}
+@media (forced-colors: active) {
+  .rf { background: Canvas; color: CanvasText; }
+  .rf__sun, .rf__grid { display: none; }
+  .rf__chrome {
+    background-image: none;
+    -webkit-text-fill-color: CanvasText;
+    color: CanvasText;
+    filter: none;
+  }
+  .rf-term, .rf-term--amber {
+    background: Canvas;
+    color: CanvasText;
+    border: 1px solid CanvasText;
+    box-shadow: none;
+    text-shadow: none;
+  }
+  .rf-term::after { display: none; }
+  .rf__btn, .rf__card { background: Canvas; color: CanvasText;
+    border: 1px solid CanvasText; box-shadow: none; }
+}
+@media (max-width: 640px) {
+  .rf__grid { height: 34%; background-size: 30px 30px; }
+  .rf__sun { width: 46vw; }
+  .rf-term { font-size: 0.85rem; }
+}

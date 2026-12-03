@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Soft Objects — 3D soft realism skill demo</title>
+<style>
+  /* Condensed port of soft-realism.css — self-contained, no network. */
+  :root {
+    --sr-room-hi: #f5f3ef; --sr-room: #edeae5; --sr-room-lo: #e2ded6;
+    --sr-ink: #201d19; --sr-muted: #6b675f; --sr-action: #1f5f56;
+    --sr-focus: #1f5f56; --sr-grain: rgba(60,50,40,0.05);
+    --sr-clay: #d98a72; --sr-clay-hi: #df9d89; --sr-clay-lo: #bb7762;
+    --sr-sage: #9db48c; --sr-sage-hi: #adc09e; --sr-sage-lo: #879b78;
+    --sr-butter: #e8c46a; --sr-butter-hi: #eccd82; --sr-butter-lo: #c8a95b;
+    --sr-peri: #9aa7e8; --sr-peri-hi: #aab5ec; --sr-peri-lo: #8490c8;
+    --sr-porc: #f4f2ee; --sr-porc-hi: #f6f4f1; --sr-porc-lo: #d2d0cd;
+    --sr-teal: #6fae9f; --sr-teal-hi: #86bbae; --sr-teal-lo: #5f9689;
+    --sr-sh-ambient: rgba(60,50,40,0.14); --sr-sh-contact: rgba(60,50,40,0.38);
+    --sr-spec: rgba(255,255,255,0.55); --sr-radius: 26px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --sr-room-hi: #1c1b20; --sr-room: #17161a; --sr-room-lo: #100f13;
+      --sr-ink: #f2efe9; --sr-muted: #a39e94; --sr-action: #2b7a6e;
+      --sr-focus: #58b8a5; --sr-grain: rgba(0,0,0,0.08);
+      --sr-clay: #8a564a; --sr-clay-hi: #8a564a; --sr-clay-lo: #774a40;
+      --sr-sage: #5f7a56; --sr-sage-hi: #5f7a56; --sr-sage-lo: #52694a;
+      --sr-butter: #94782c; --sr-butter-hi: #94782c; --sr-butter-lo: #7f6726;
+      --sr-peri: #67639c; --sr-peri-hi: #67639c; --sr-peri-lo: #59558a;
+      --sr-porc: #2e2c33; --sr-porc-hi: #2e2c33; --sr-porc-lo: #28262c;
+      --sr-teal: #3f7a6e; --sr-teal-hi: #3f7a6e; --sr-teal-lo: #36695f;
+      --sr-sh-ambient: rgba(0,0,0,0.32); --sr-sh-contact: rgba(0,0,0,0.55);
+      --sr-spec: rgba(255,255,255,0.22);
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, 'Segoe UI', sans-serif; line-height: 1.5; }
+  .sr { min-height: 100vh; color: var(--sr-ink);
+    background: radial-gradient(140% 120% at 18% 8%,
+      var(--sr-room-hi) 0%, var(--sr-room) 48%, var(--sr-room-lo) 100%); }
+  .sr__content { max-width: 1060px; margin: 0 auto; padding: 56px 24px 72px; }
+  .sr-m { color: var(--sr-ink); border-radius: var(--sr-radius);
+    background: linear-gradient(135deg, var(--m-hi) 0%, var(--m-base) 52%, var(--m-lo) 100%);
+    box-shadow: inset 0 1px 0 var(--sr-spec), inset 0 -8px 16px var(--sr-sh-ambient),
+      0 10px 22px -10px var(--sr-sh-contact), 0 28px 56px -28px var(--sr-sh-ambient);
+    position: relative; isolation: isolate; }
+  .sr--clay { --m-base: var(--sr-clay); --m-hi: var(--sr-clay-hi); --m-lo: var(--sr-clay-lo); }
+  .sr--sage { --m-base: var(--sr-sage); --m-hi: var(--sr-sage-hi); --m-lo: var(--sr-sage-lo); }
+  .sr--butter { --m-base: var(--sr-butter); --m-hi: var(--sr-butter-hi); --m-lo: var(--sr-butter-lo); }
+  .sr--peri { --m-base: var(--sr-peri); --m-hi: var(--sr-peri-hi); --m-lo: var(--sr-peri-lo); }
+  .sr--porc { --m-base: var(--sr-porc); --m-hi: var(--sr-porc-hi); --m-lo: var(--sr-porc-lo); }
+  .sr--teal { --m-base: var(--sr-teal); --m-hi: var(--sr-teal-hi); --m-lo: var(--sr-teal-lo); }
+  .sr-m::before { content: ""; position: absolute; inset: 0; border-radius: inherit;
+    pointer-events: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)' opacity='0.5'/%3E%3C/svg%3E");
+    mix-blend-mode: overlay; }
+  .sr-m > * { position: relative; z-index: 1; }
+  .sr-btn { display: inline-block; font: 700 1rem/1.2 system-ui, sans-serif;
+    padding: 14px 26px; border: 0; border-radius: 999px; cursor: pointer;
+    transform: translateY(0) scale(1, 1);
+    transition: transform 150ms ease, box-shadow 150ms ease, filter 150ms ease; }
+  .sr-btn:hover { transform: translateY(-1px); filter: brightness(1.03); }
+  .sr-btn:active { transform: translateY(3px) scale(1, 0.96);
+    box-shadow: inset 0 1px 0 var(--sr-spec), inset 0 6px 14px rgba(0,0,0,0.18),
+      0 4px 10px -6px rgba(60,50,40,0.55), 0 10px 20px -16px var(--sr-sh-ambient); }
+  .sr-btn[aria-disabled="true"] { cursor: not-allowed;
+    filter: saturate(0.35) contrast(0.92);
+    box-shadow: inset 0 1px 0 var(--sr-spec), 0 6px 12px -8px var(--sr-sh-ambient); }
+  .sr-btn span { display: inline-block; transform: translateY(-1px);
+    text-shadow: 0 1px 0 rgba(255,255,255,0.25); }
+  .sr-card { padding: 24px 26px; }
+  .sr-card h3 { margin: 0 0 8px; font-size: 1.15rem; font-weight: 800; }
+  .sr-card p { margin: 0; font-size: 0.95rem; color: var(--sr-muted); }
+  .sr-toggle { display: inline-flex; align-items: center; gap: 12px; background: none;
+    border: 0; padding: 6px 4px; font: 600 0.95rem/1 system-ui, sans-serif;
+    color: var(--sr-ink); cursor: pointer; }
+  .sr-toggle__track { position: relative; width: 58px; height: 32px; border-radius: 999px;
+    background: linear-gradient(180deg,
+      color-mix(in srgb, var(--sr-room-lo) 82%, #000) 0%, var(--sr-room-lo) 100%);
+    box-shadow: inset 0 2px 5px rgba(0,0,0,0.18), inset 0 -1px 0 var(--sr-spec),
+      0 1px 0 var(--sr-spec); transition: background 180ms ease; }
+  .sr-toggle__knob { position: absolute; top: 3px; left: 3px; width: 26px; height: 26px;
+    border-radius: 50%; background: linear-gradient(135deg,
+      var(--sr-porc-hi) 0%, var(--sr-porc) 55%, var(--sr-porc-lo) 100%);
+    box-shadow: inset 0 1px 0 var(--sr-spec), 0 3px 6px -2px var(--sr-sh-contact);
+    transition: transform 180ms ease; }
+  .sr-toggle[aria-checked="true"] .sr-toggle__track { background: var(--sr-action); }
+  .sr-toggle[aria-checked="true"] .sr-toggle__knob { transform: translateX(26px); }
+  .sr-field { display: grid; gap: 8px; }
+  .sr-field label { font: 600 0.85rem/1 system-ui, sans-serif; color: var(--sr-muted); }
+  .sr-field input { border: 0; border-radius: 16px; padding: 14px 16px; font-size: 1rem;
+    color: var(--sr-ink);
+    background: linear-gradient(180deg,
+      color-mix(in srgb, var(--sr-room-lo) 88%, #000) 0%, var(--sr-room-hi) 90%);
+    box-shadow: inset 0 3px 6px rgba(0,0,0,0.16), inset 0 -1px 0 var(--sr-spec); }
+  .sr-orb { position: relative; width: 180px; aspect-ratio: 1; border-radius: 50%;
+    transform: scale(calc(1 + var(--sr-activity, 0) * 0.05));
+    transition: transform 180ms ease;
+    background: radial-gradient(circle at 32% 28%, var(--sr-spec) 0%, transparent 26%),
+      radial-gradient(circle at 30% 26%,
+        color-mix(in srgb, var(--m-hi, var(--sr-clay-hi)) 88%, #fff) 0%,
+        var(--m-base, var(--sr-clay)) 46%, var(--m-lo, var(--sr-clay-lo)) 88%);
+    box-shadow: inset 0 -14px 28px rgba(0,0,0,0.22),
+      0 16px 34px -14px var(--sr-sh-contact), 0 40px 72px -36px var(--sr-sh-ambient); }
+  .sr-orb::after { content: ""; position: absolute; top: 16%; left: 22%;
+    width: 26%; height: 18%; border-radius: 50%;
+    background: radial-gradient(closest-side, rgba(255,255,255,0.75), transparent);
+    filter: blur(2px); transform: rotate(-18deg); }
+  .sr.is-idle .sr-orb { animation: sr-breathe 6s ease-in-out infinite; }
+  @keyframes sr-breathe {
+    0%, 100% { transform: scale(calc(1 + var(--sr-activity, 0) * 0.05)); }
+    50% { transform: scale(calc(1.015 + var(--sr-activity, 0) * 0.05)); } }
+  :is(a, button, [tabindex]):focus-visible { outline: 3px solid var(--sr-focus);
+    outline-offset: 2px; border-radius: 12px; }
+  .sr-link { color: var(--sr-action); font-weight: 600; text-decoration-thickness: 2px; }
+  @media (prefers-reduced-motion: reduce) {
+    .sr.is-idle .sr-orb { animation: none; }
+    .sr-btn, .sr-toggle__knob, .sr-toggle__track { transition: none; }
+    .sr-btn:hover { transform: none; } }
+  @media (prefers-contrast: more) {
+    .sr-m, .sr-btn, .sr-toggle__track, .sr-field input, .sr-orb {
+      background: var(--m-base, var(--sr-room)); box-shadow: none; }
+    .sr-m::before { display: none; }
+    .sr-m, .sr-btn, .sr-toggle__track { border: 1px solid var(--sr-ink); }
+    .sr-field input { box-shadow: inset 0 0 0 1px var(--sr-ink); } }
+  @media (forced-colors: active) {
+    .sr { background: Canvas; color: CanvasText; }
+    .sr-m, .sr-btn, .sr-orb { background: Canvas; box-shadow: none; }
+    .sr-m::before, .sr-orb::after { display: none; }
+    .sr-m, .sr-btn, .sr-toggle__track, .sr-orb { border: 1px solid CanvasText; }
+    .sr-toggle[aria-checked="true"] .sr-toggle__track { background: Highlight; } }
+  @media (max-width: 480px) { .sr__content { padding: 36px 18px 56px; }
+    .sr-btn { padding: 12px 20px; } .sr-orb { width: 132px; } }
+  /* Demo layout */
+  .deck { display: grid; grid-template-columns: 1.15fr 1fr; gap: 26px; align-items: start; }
+  @media (max-width: 860px) { .deck { grid-template-columns: 1fr; } }
+  .cluster { padding: 26px 26px 30px; }
+  .cluster h2 { margin: 0 0 4px; font-size: 1.3rem; font-weight: 800; }
+  .cluster .sub { margin: 0 0 20px; font-size: 0.9rem; color: var(--sr-muted); }
+  .row { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; margin-bottom: 18px; }
+  .orb-panel { padding: 30px 26px; text-align: center; }
+  .orb-panel .sr-orb { margin: 4px auto 20px; }
+  .laws { margin-top: 34px; padding: 26px 28px; }
+  .laws h2 { margin: 0 0 12px; font-size: 1.35rem; font-weight: 800; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid rgba(107,103,95,0.28);
+    color: var(--sr-muted); vertical-align: top; }
+  th { color: var(--sr-ink); }
+  td b { color: var(--sr-ink); }
+</style>
+</head>
+<body>
+<div class="sr is-idle">
+  <div class="sr__content">
+    <p style="margin: 0 0 8px; font: 600 0.8rem/1 system-ui; letter-spacing: 0.14em;
+      text-transform: uppercase; color: var(--sr-muted)">Skill 20 · 3D Soft Realism</p>
+    <h1 style="margin: 0 0 24px; font-size: clamp(2rem, 4.6vw, 3.1rem); font-weight: 800;
+      letter-spacing: -0.01em">Soft objects, one light</h1>
+
+    <div class="deck">
+      <!-- CONTROL CLUSTER: every element shares the top-left key light -->
+      <section class="sr-m sr--porc cluster" aria-label="Controls">
+        <h2>Physicality controls</h2>
+        <p class="sub">Volumetric fills with ink text measured on each material's
+          dark stop. Press any pill: it moves toward the surface while its
+          shadow tightens and its inset deepens.</p>
+        <div class="row">
+          <button class="sr-m sr-btn sr--sage" type="button"><span>Sage</span></button>
+          <button class="sr-m sr-btn sr--clay" type="button"><span>Clay</span></button>
+          <button class="sr-m sr-btn sr--butter" type="button"><span>Butter</span></button>
+          <button class="sr-m sr-btn sr--peri" type="button"><span>Periwinkle</span></button>
+          <button class="sr-m sr-btn sr--teal" type="button" aria-disabled="true"><span>Teal (flat)</span></button>
+        </div>
+        <div class="row">
+          <button class="sr-toggle" role="switch" aria-checked="false" data-sr-toggle>
+            Haptic feedback
+          </button>
+        </div>
+        <div class="sr-field" style="max-width: 340px">
+          <label for="sr-note">Field note — recessed well</label>
+          <input id="sr-note" type="text" placeholder="Type into the pool of light…">
+        </div>
+      </section>
+
+      <!-- THE ORB: CSS counterpart of the corpus voice-orb shader -->
+      <section class="sr-m sr--butter orb-panel" aria-label="Voice orb">
+        <div class="sr-orb sr--clay" data-sr-orb aria-label="Voice level"></div>
+        <div class="row" style="justify-content: center; margin-bottom: 0">
+          <button class="sr-m sr-btn sr--clay" type="button" id="sr-speak"><span>Hold to speak</span></button>
+        </div>
+        <p style="margin: 14px 0 0; font-size: 0.85rem; color: var(--sr-muted)">
+          Activity is one custom property — no rAF loop, no WebGL.</p>
+      </section>
+    </div>
+
+    <!-- CARDS -->
+    <div class="row" style="margin-top: 26px">
+      <div class="sr-m sr-card sr--porc" style="flex: 1 1 260px">
+        <h3>The material law</h3>
+        <p>A material is three tokens — base, light stop, dark stop — plus one
+          grain veil at 5%. Matte, not lacquer.</p>
+      </div>
+      <div class="sr-m sr-card sr--sage" style="flex: 1 1 260px">
+        <h3>Worst spot on the gradient</h3>
+        <p>Text is measured on the DARK stop. Ink passes on every material
+          (4.74–10.90:1); white never ships on light materials.</p>
+      </div>
+      <div class="sr-m sr-card sr--peri" style="flex: 1 1 260px">
+        <h3>Shadows are decoration</h3>
+        <p>Contact shadows measure 1.48–2.06:1 — never a state cue. State lives
+          in insets, fills, and aria-checked.</p>
+      </div>
+    </div>
+
+    <!-- LAWS TABLE -->
+    <section class="sr-m sr--porc laws">
+      <h2>The five laws, measured</h2>
+      <table>
+        <tr><th>Law</th><th>Rule</th><th>Measurement / canon</th></tr>
+        <tr><td><b>Worst spot</b></td><td>Contrast measured on the gradient's DARK stop,
+          not its average</td>
+          <td>ink on dark stops 4.74–10.90:1; white on light materials ≤ 3.54:1 — never</td></tr>
+        <tr><td><b>One light</b></td><td>Top-left key light shared by room, elements,
+          insets, and contact shadows (corpus shader: normalize(vec3(-0.4, 0.65, 1.0)))</td>
+          <td>room gradient #f5f3ef→#e2ded6; ink ≥ 12.51 everywhere</td></tr>
+        <tr><td><b>Squish</b></td><td>Press = translateY + scaleY toward the surface;
+          shadow tightens + darkens; inset deepens; footprint stable</td>
+          <td>150ms ease; disabled flattens saturation instead of hue-shifting</td></tr>
+        <tr><td><b>Material</b></td><td>Three tokens + 5% grain veil; no textures,
+          no WebGL required for the DOM tier</td>
+          <td>shadows 1.48–2.06:1 vs room — decoration, never state</td></tr>
+        <tr><td><b>Hybrid</b></td><td>Soft realism is a texture, not a layout strategy;
+          interactive elements carry real measured contrast + focus + non-color state</td>
+          <td>the StyleKit Soft-UI audit grades D (avg 3.59:1) — this recipe passes AA</td></tr>
+      </table>
+      <p style="margin: 14px 0 0; font-size: 0.85rem; color: var(--sr-muted)">
+        Dark room ships its own material set (ink on dark stops 4.73–13.03:1) and its own
+        focus (#58b8a5, 7.56:1). Contrast-more flattens every material to a hairline
+        border; forced-colors strips the shadows — insets, fills, and aria state survive.</p>
+    </section>
+  </div>
+</div>
+
+<script>
+  /* Inline driver: orb engine + toggle + hold-to-speak activity. Mirrors
+     soft-realism.js (createSoftOrb / createSoftToggle). */
+  (function () {
+    'use strict';
+    var reduceMQ = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+    function createSoftOrb(el) {
+      el.classList.add('sr-orb');
+      var label = el.getAttribute('aria-label');
+      if (label) { el.setAttribute('role', 'img'); }
+      else { el.setAttribute('aria-hidden', 'true'); }
+      var current = 0;
+      function apply() {
+        el.style.setProperty('--sr-activity', String(reduceMQ.matches ? 0 : current));
+      }
+      apply();
+      return { setActivity: function (l) { current = Math.max(0, Math.min(1, Number(l) || 0)); apply(); } };
+    }
+
+    function createSoftToggle(el) {
+      el.setAttribute('role', 'switch');
+      if (!el.getAttribute('aria-checked')) el.setAttribute('aria-checked', 'false');
+      el.classList.add('sr-toggle');
+      var track = document.createElement('span');
+      track.className = 'sr-toggle__track';
+      track.setAttribute('aria-hidden', 'true');
+      var knob = document.createElement('span');
+      knob.className = 'sr-toggle__knob';
+      track.appendChild(knob);
+      el.insertBefore(track, el.firstChild);
+      function flip() {
+        var next = el.getAttribute('aria-checked') !== 'true';
+        el.setAttribute('aria-checked', String(next));
+      }
+      el.addEventListener('click', flip);
+      el.addEventListener('keydown', function (e) {
+        if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); flip(); }
+      });
+    }
+
+    document.querySelectorAll('[data-sr-toggle]').forEach(createSoftToggle);
+    var orb = createSoftOrb(document.querySelector('[data-sr-orb]'));
+
+    var speak = document.getElementById('sr-speak');
+    var timer = 0;
+    function stop() {
+      clearInterval(timer);
+      timer = 0;
+      orb.setActivity(0);
+    }
+    speak.addEventListener('pointerdown', function () {
+      if (reduceMQ.matches) return;
+      clearInterval(timer);
+      timer = setInterval(function () { orb.setActivity(0.25 + Math.random() * 0.75); }, 180);
+    });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (evt) {
+      speak.addEventListener(evt, stop);
+    });
+    speak.addEventListener('keydown', function (e) {
+      if (e.key === ' ' && !timer && !reduceMQ.matches) {
+        timer = setInterval(function () { orb.setActivity(0.25 + Math.random() * 0.75); }, 180);
+      }
+    });
+    speak.addEventListener('keyup', function (e) {
+      if (e.key === ' ') stop();
+    });
+
+    console.log('[soft-realism] orb ready; reduced motion: ' + reduceMQ.matches);
+  })();
+</script>
+</body>
+</html>

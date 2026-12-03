@@ -1,0 +1,136 @@
+/* ==========================================================================
+   liquid-glass.css — Apple Liquid Glass emulation for the web
+   --------------------------------------------------------------------------
+   Layer model (verified against Apple HIG + Chromium behavior, 2026-12):
+     1. Tint       faint white wash            background: rgb(255 255 255/.08)
+     2. Frost      blur + saturate + brighten  backdrop-filter (all browsers)
+     3. Refraction rim bends the backdrop      backdrop-filter: url(#filter)
+                   + feDisplacementMap — CHROMIUM ONLY (Chrome/Edge/Brave/
+                   Opera/Arc). Safari & Firefox DROP the url() declaration,
+                   so it MUST ship behind @supports with frost fallback.
+     4. Specular   inset 1px highlights, strongest top-left
+     5. Underlay   dark scrim INSIDE the pane behind text — Apple's own
+                   "dimming layer" rule for the clear variant (35%+; we use
+                   55% where body text sits, measured for WCAG AA).
+
+   Apple platform truth: the REAL material is rendered natively (Metal,
+   UIVisualEffectView / SwiftUI .glassEffect()). This file is the web
+   stand-in for marketing sites and web apps; native apps use the APIs.
+   ========================================================================== */
+
+/* --- 0. The SVG filter lives in the HTML (needs a DOM to reference):
+       <svg width="0" height="0" style="position:absolute">
+         <filter id="lg-refract" x="0" y="0" width="100%" height="100%">
+           <feImage href="data:image/png;base64,…" result="map"
+                    preserveAspectRatio="none" x="0" y="0"
+                    width="100%" height="100%" />
+           <feDisplacementMap in="SourceGraphic" in2="map" scale="42"
+                              xChannelSelector="R" yChannelSelector="G" />
+         </filter>
+       </svg>
+   The map: rounded-rect SDF gradient — neutral grey center (128 = no
+   displacement), edge channels encode outward pull. Regenerate for your
+   radius with examples/make_displacement_map.py.                          */
+
+:root {
+  --lg-tint: 255 255 255;
+  --lg-tint-alpha: 0.08;              /* 0.06–0.12 */
+  --lg-blur: 8px;                     /* frost pass */
+  --lg-saturation: 180%;              /* the "thick glass" look */
+  --lg-brightness: 1.08;
+  --lg-radius: 28px;                  /* large radius is mandatory */
+  --lg-border-alpha: 0.28;
+  --lg-underlay: 15 12 38;            /* dimming layer RGB (text-bearing panes) */
+  --lg-underlay-alpha: 0.55;          /* measured: white text ≥ 4.5:1 worst-case */
+  --lg-shadow: 0 18px 50px rgb(0 0 0 / 0.35);
+  --lg-spec-top: inset 1px 1px 1px rgb(255 255 255 / 0.6);
+  --lg-spec-bottom: inset -1px -1px 1px rgb(255 255 255 / 0.15);
+}
+
+/* --- 1. Universal base: frost + specular (works in every engine) --------- */
+.liquid-glass {
+  position: relative;
+  isolation: isolate;                 /* keep ::after + children stacking sane */
+  border-radius: var(--lg-radius);
+  background: rgb(var(--lg-tint) / var(--lg-tint-alpha));
+  -webkit-backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-saturation))
+                           brightness(var(--lg-brightness));
+  backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-saturation))
+                   brightness(var(--lg-brightness));
+  border: 1px solid rgb(255 255 255 / var(--lg-border-alpha));
+  box-shadow: var(--lg-shadow), var(--lg-spec-top), var(--lg-spec-bottom);
+  overflow: hidden;
+}
+
+/* Diagonal sheen — decorative, mirrors across the pane */
+.liquid-glass::after {
+  content: "";
+  position: absolute; inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(135deg, rgb(255 255 255 / 0.22), transparent 42%);
+  mix-blend-mode: screen;
+  pointer-events: none;
+}
+
+/* Focus: two-tone ring — white core + dark halo. A single-color ring cannot
+   hold 3:1 against both bright blobs (white ring = 1.26:1 on yellow) and
+   dark backgrounds; the halo guarantees a high-contrast boundary always. */
+
+/* --- 2. Refraction enhancement: Chromium-only, @supports-gated ----------- */
+@supports (backdrop-filter: url('#lg-refract')) {
+  .liquid-glass--refract {
+    -webkit-backdrop-filter: blur(2px) saturate(var(--lg-saturation))
+                             brightness(var(--lg-brightness)) url('#lg-refract');
+    backdrop-filter: blur(2px) saturate(var(--lg-saturation))
+                     brightness(var(--lg-brightness)) url('#lg-refract');
+  }
+}
+
+/* --- 3. Dimming layer: REQUIRED where text sits on glass ------------------
+   Apple HIG (clear variant): bright content behind glass → add a dark
+   dimming layer (Apple suggests 35%); measured for body text we use 55%. */
+.liquid-glass__underlay {
+  position: absolute; inset: 0;
+  border-radius: inherit;
+  background: rgb(var(--lg-underlay) / var(--lg-underlay-alpha));
+  pointer-events: none;
+}
+.liquid-glass__content { position: relative; color: #fff; }
+
+/* --- 4. Interaction + motion ----------------------------------------------
+   Refraction reacts to the LIVE backdrop; the pane itself only animates
+   transform/opacity (never backdrop-filter — full re-sample per frame). */
+.liquid-glass--interactive { transition: transform 200ms ease; }
+.liquid-glass--interactive:hover { transform: translateY(-2px); }
+.liquid-glass:focus-visible {
+  outline: 3px solid rgb(255 255 255 / 0.98);
+  outline-offset: 3px;
+  box-shadow: var(--lg-shadow), var(--lg-spec-top), var(--lg-spec-bottom),
+              0 0 0 6px rgb(var(--lg-underlay) / 0.85); /* dark halo: guarantees a >=3:1 boundary on any backdrop */
+}
+
+/* --- 5. Accessibility escape hatches -------------------------------------- */
+/* Reduce transparency → solid, readable pane (Chrome/Edge 118+, no Safari). */
+@media (prefers-reduced-transparency: reduce) {
+  .liquid-glass {
+    background: rgb(28 24 52 / 0.97);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .liquid-glass::after { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .liquid-glass--interactive { transition: none; }
+}
+
+@media (forced-colors: active) {
+  .liquid-glass {
+    background: Canvas;
+    border: 1px solid CanvasText;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .liquid-glass::after { display: none; }
+}

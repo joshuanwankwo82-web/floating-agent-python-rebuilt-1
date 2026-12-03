@@ -1,0 +1,237 @@
+/* ==========================================================================
+   parallax.css — Parallax Scrolling: differential-rate depth on scroll
+   --------------------------------------------------------------------------
+   THE TREND: background layers scroll slower than the foreground, mimicking
+   depth perception from a moving vehicle. Lineage (verified, SKILL.md):
+   Disney's multiplane camera (1930s) -> side-scroller layers (Super Mario
+   Bros, 1980s) -> web mainstream ~2011-2012 (Nike "Better World") -> the
+   library era (skrollr, ScrollMagic, GSAP ScrollTrigger, Rellax) -> the
+   compositor era: CSS scroll-driven animations (`animation-timeline:
+   scroll()/view()`, Chrome/Edge 115+, Firefox 132+, Safari 18+, ~84%
+   global) running OFF the main thread with zero listeners.
+
+   THE RATE CANON (girardmedia): 3-5 layers — distant background at 20-30%
+   of scroll speed, midground 50-60%, foreground content at 100% (the
+   stable plane — NEVER transformed), optional overlay at 110-130%
+   (passes through the scene).
+
+   THE ENGINE MATH (starc007 parallax.tsx): progress p runs 0->1 as the
+   element crosses the viewport (its start meets the viewport's end ->
+   its end meets the viewport's start); drift is SYMMETRIC around the
+   element's natural position: travel = speed * 100px, drift = travel
+   at p=0, -travel at p=1. Positive speed = foreground (drifts with the
+   scroll, reading faster); negative = background (reads slower).
+   speed 0.1-0.5 reads best. CSS-native equivalent: a view() timeline.
+
+   THE PERF LAW: transform/`translate` only (never background-position —
+   repaint; never top/margin — layout); scroll-driven animations cause
+   no layout or paint; <= 3 differential layers for frame rate;
+   `background-attachment: fixed` is BANNED (renders as `scroll` on iOS
+   Safari — the compositor has no fixed info at scroll time — and janks
+   on desktop); scroll listeners, when used, feed a single rAF loop.
+
+   THE LAW (a11y core): the W3C names "parallax effects when scrolling"
+   in WCAG 2.3.3 Animation from Interactions (AAA) — vestibular disorders
+   affect ~35% of adults over 40. So: motion is OPT-IN via
+   `prefers-reduced-motion: no-preference`; reduced motion flattens the
+   scene to a static composition (the layers remain, the drift dies);
+   scroll-linked motion is user-controlled by nature (the safer motion
+   class) but must never be the only route to content — the stable plane
+   carries everything readable, and interactive elements never ride a
+   moving layer (focus + differential motion is the vestibular trigger).
+   ========================================================================== */
+
+/* --- 1. Tokens: the dusk-strata palette (measured, SKILL.md table) --------- */
+:root {
+  --plx-stage: #0e1420;               /* ink 16.76:1                          */
+  --plx-panel: #141c2c;
+  --plx-ink: #f2f4fa;
+  --plx-muted: #9aa5bd;               /* 7.45:1                               */
+  --plx-line: #232e44;                /* decorative hairline (exempt)         */
+  --plx-sun: #f4b860;                 /* accent 10.42:1 both directions       */
+  --plx-action: #3d5af1;              /* white 5.34:1; boundary 3.45:1 ✓      */
+  --plx-focus: #ffd166;               /* focus 12.78:1                        */
+  --plx-ridge-far: #1b2740;           /* scene art (decor, no text)           */
+  --plx-ridge-near: #263a5c;
+  /* layer rates — the drift fraction; travel = speed * 100px            */
+  --plx-speed-sun: -0.15;             /* slowest: the far sky disc            */
+  --plx-speed-far: -0.25;             /* distant ridge: 20-30% canon          */
+  --plx-speed-near: -0.45;            /* mid ridge: 50-60% canon              */
+  --plx-speed-overlay: 0.15;          /* overlay: passes through (110-130%)   */
+  --plx-damp: 1;                      /* mobile damping multiplier            */
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    --plx-stage: #eef1f7;             /* ink 15.40:1                          */
+    --plx-panel: #ffffff;
+    --plx-ink: #151a24;
+    --plx-muted: #4d5a72;             /* 6.14:1                               */
+    --plx-line: #ccd3e0;
+    --plx-sun: #b7791f;               /* 3.22:1 scene boundary (decor accent) */
+    --plx-action: #ffd166;            /* dark ink on it 13.48:1               */
+    --plx-focus: #8a5a00;             /* focus 5.24:1                         */
+    --plx-ridge-far: #d5dded;
+    --plx-ridge-near: #b9c4da;
+  }
+}
+
+/* --- 2. Scene structure -------------------------------------------------------
+   The scene is a tall section; layers are absolutely positioned scene art;
+   CONTENT rides the stable plane (never a layer) — differential motion
+   decorates, it never carries reading. */
+.plx {
+  position: relative;
+  overflow: clip;                     /* drifting layers stay inside          */
+  background: var(--plx-stage);
+  color: var(--plx-ink);
+  min-height: 100svh;
+}
+.plx__scene {
+  position: relative;
+  min-height: 72svh;
+  display: grid;
+  align-content: center;
+  padding: clamp(3rem, 10vh, 6rem) clamp(1.25rem, 5vw, 3.5rem);
+  max-width: 62rem;
+  margin-inline: auto;
+}
+.plx__scene > * { position: relative; z-index: 3; }  /* content above art   */
+.plx__scene h1, .plx__scene h2 {
+  font-size: clamp(2rem, 6vw, 3.6rem);
+  letter-spacing: -0.02em; line-height: 1.12; margin: 0 0 0.6rem;
+}
+.plx__scene p { color: var(--plx-muted); line-height: 1.6; max-width: 58ch; margin: 0; }
+
+/* --- 3. Scene art layers (decorative — aria-hidden in the markup) ---------- */
+.plx__layer {
+  position: absolute;
+  inset: auto 0 0 0;
+  z-index: 1;
+  pointer-events: none;               /* art never intercepts clicks/focus    */
+  /* The drift target; JS engines write `translate` inline when the CSS
+     timeline is unsupported. Zero at rest = the flat fallback is built in. */
+  translate: 0 0;
+  will-change: translate;
+}
+.plx__layer--sun {
+  inset: 8% auto auto 50%;
+  width: clamp(90px, 12vw, 160px);
+  height: clamp(90px, 12vw, 160px);
+  margin-left: calc(clamp(90px, 12vw, 160px) / -2);
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--plx-sun) 55%, transparent 72%);
+  z-index: 1;
+}
+.plx__layer--ridge-far, .plx__layer--ridge-near {
+  top: auto; bottom: 0;
+  height: 46%;
+  z-index: 1;
+}
+.plx__layer--ridge-far {
+  background: var(--plx-ridge-far);
+  clip-path: polygon(0 62%, 14% 44%, 30% 58%, 46% 30%, 62% 52%, 78% 38%, 92% 55%, 100% 46%, 100% 100%, 0 100%);
+}
+.plx__layer--ridge-near {
+  background: var(--plx-ridge-near);
+  clip-path: polygon(0 74%, 18% 56%, 38% 72%, 55% 50%, 74% 68%, 88% 58%, 100% 70%, 100% 100%, 0 100%);
+}
+.plx__layer--overlay {
+  inset: 0;
+  z-index: 4;
+  background: radial-gradient(1.5px 1.5px at 12% 18%, rgb(244 184 96 / 0.8), transparent),
+              radial-gradient(1.5px 1.5px at 78% 12%, rgb(244 184 96 / 0.6), transparent),
+              radial-gradient(1px 1px at 40% 30%, rgb(242 244 250 / 0.5), transparent),
+              radial-gradient(1px 1px at 62% 40%, rgb(242 244 250 / 0.4), transparent);
+}
+
+/* --- 4. THE ENGINE: scroll-driven drift (opt-in, compositor-run) -----------
+   Opt-in by media query, gated by support, layered by speed token. The
+   view() timeline reproduces parallax.tsx exactly: progress 0 = the
+   element's start at the viewport's end; 1 = its end at the viewport's
+   start; symmetric +/-travel drift.                                     */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .plx__layer {
+      animation: plx-drift linear both;
+      animation-timeline: view();
+    }
+  }
+}
+@keyframes plx-drift {
+  from { translate: 0 calc(var(--plx-speed, -0.3) * var(--plx-damp) * 100px); }
+  to   { translate: 0 calc(var(--plx-speed, -0.3) * var(--plx-damp) * -100px); }
+}
+.plx__layer--sun      { --plx-speed: var(--plx-speed-sun); }
+.plx__layer--ridge-far { --plx-speed: var(--plx-speed-far); }
+.plx__layer--ridge-near { --plx-speed: var(--plx-speed-near); }
+.plx__layer--overlay  { --plx-speed: var(--plx-speed-overlay); }
+
+/* --- 5. The reading-progress bar (scroll(root) canon) ------------------------ */
+.plx__progress {
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: 4px;
+  background: var(--plx-action);
+  transform-origin: 0 50%;
+  transform: scaleX(0);
+  z-index: 10;
+}
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: scroll()) {
+    .plx__progress {
+      animation: plx-grow linear both;
+      animation-timeline: scroll(root block);
+    }
+  }
+}
+@keyframes plx-grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+/* --- 6. Content sections (the stable plane) ---------------------------------- */
+.plx__section {
+  max-width: 62rem;
+  margin-inline: auto;
+  padding: clamp(2.5rem, 8vh, 5rem) clamp(1.25rem, 5vw, 3.5rem);
+}
+.plx__section h2 { font-size: clamp(1.5rem, 4vw, 2.2rem); letter-spacing: -0.015em; margin: 0 0 0.75rem; }
+.plx__section p { color: var(--plx-muted); line-height: 1.65; max-width: 62ch; margin: 0 0 1rem; }
+.plx__note {
+  border-inline-start: 3px solid var(--plx-sun);
+  padding: 0.6rem 1rem;
+  color: var(--plx-muted);
+  font-size: 0.9rem;
+}
+
+/* --- 7. Focus + escape hatches ------------------------------------------------ */
+.plx :is(a, button):focus-visible {
+  outline: 3px solid var(--plx-focus);  /* dark 12.78:1 / light 5.24:1       */
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* The flat fallback: layers stay in place (the scene reads complete),
+     the drift dies, the progress bar shows its static half-state. */
+  .plx__layer { animation: none !important; translate: 0 0 !important; }
+  .plx__progress { animation: none !important; transform: scaleX(0.5); }
+}
+
+@media (prefers-contrast: more) {
+  .plx__scene p, .plx__section p { color: var(--plx-ink); }
+  .plx__layer--ridge-far { background: var(--plx-panel); }
+}
+
+@media (forced-colors: active) {
+  .plx { background: Canvas; color: CanvasText; }
+  .plx__layer--ridge-far, .plx__layer--ridge-near { background: Canvas; border-top: 2px solid CanvasText; clip-path: none; }
+  .plx__layer--sun { background: Highlight; }
+  .plx__progress { background: Highlight; }
+  .plx :is(a, button):focus-visible { outline: 3px solid Highlight; }
+}
+
+/* --- 8. Mobile: damp, don't remove ----------------------------------------------
+   Small viewports amplify perceived differential motion; halve the travel
+   rather than killing the scene (reduced-motion still governs first).     */
+@media (max-width: 640px) {
+  .plx__scene { min-height: 64svh; }
+  .plx__layer { --plx-damp: 0.5; }
+}

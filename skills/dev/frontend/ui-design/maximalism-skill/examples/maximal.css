@@ -1,0 +1,231 @@
+/* ==========================================================================
+   maximal.css — Maximalism: "more is more", curated
+   --------------------------------------------------------------------------
+   Lineage (verified, SKILL.md): Venturi's 1966 "Less is a bore" answers
+   Mies; the Memphis Group (Milan, 1981, Sottsass) gives it objects; the
+   cluttered 90s web is its ancestor; the late-2010s revival is the
+   counterculture to flat minimalism. Maximalism is NOT sloppiness —
+   it is abundance as a compositional strategy ("meaningful excess",
+   Tuts+), i.e. CONTROLLED CHAOS: one token system underneath, clashing
+   surfaces on top.
+
+   THE ACCESSIBILITY CORE (this trend's law is 2.2.2, Level A):
+   WCAG 2.2.2 Pause/Stop/Hide — anything that moves, blinks, scrolls, or
+   auto-updates for > 5 s alongside other content needs a REAL pause
+   control. Hover is not a mechanism (keyboard/touch have none); the
+   marquee below ships a pause button + :focus-within pausing + a
+   reduced-motion CUT (not a slowdown). Text never sits naked on the
+   noise: every string lives on a MEASURED plate (see tokens). Focus
+   uses an ink ring + paper halo so it survives any clashing backdrop.
+
+   THE PLATE TABLE (measured this session):
+     ink on paper 15.51:1 · white on ink 17.26:1 · ink on yellow 10.38:1
+     white on pink 5.19:1 (AA) · ink on blue 4.96:1 · cream on pink 4.66:1
+     FAILS, banned: white on yellow 1.66:1 · white on blue 3.48:1 (body)
+   ========================================================================== */
+
+/* --- 1. Tokens: the curated clash (3 accents + 2 neutrals, no more) ------- */
+:root {
+  --max-paper: #fdf1e3;               /* warm paper — ink 15.51:1 on it       */
+  --max-ink: #251235;                 /* deep plum ink                        */
+  --max-pink: #d4145a;                /* DARK accent: carries white 5.19:1    */
+  --max-yellow: #ffbe0b;              /* LIGHT accent: carries ink 10.38:1    */
+  --max-blue: #3a86ff;                /* TRAP accent: white 3.48:1 FAIL —     */
+                                      /*   blue plates take INK text 4.96:1   */
+  /* on-accent text tokens: the dark-scheme guard. They DO NOT swap in
+     dark — cream (the dark --max-ink) on yellow measures 1.49:1 and on
+     the lightened blue 2.38:1. Same #251235 works on both, both themes. */
+  --max-on-yellow: #251235;           /* 10.38:1 on yellow, light AND dark    */
+  --max-on-blue: #251235;             /* 4.96:1 light / 6.53:1 dark           */
+  --max-border: 3px;                  /* every plate: same border weight      */
+  --max-radius: 10px;
+  --max-shadow-a: 6px 6px 0 var(--max-yellow);   /* double hard shadow        */
+  --max-shadow-b: 6px 6px 0 var(--max-yellow), 12px 12px 0 var(--max-blue);
+  --max-shadow-hover: 3px 3px 0 var(--max-yellow), 6px 6px 0 var(--max-blue);
+  --max-press: translate(4px, 4px);   /* active: shadow collapses into travel */
+  --max-marquee-speed: 22s;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --max-paper: #1a0b2e;             /* stage swap: cream ink 16.68:1 on it  */
+    --max-ink: #fdf1e3;               /* cream ink on dark panel 15.53:1      */
+    --max-pink: #ff5c9d;              /* on dark panel 5.98:1 (white on it    */
+                                      /*   becomes ink — swap text tokens!)   */
+    --max-yellow: #ffbe0b;            /* 10.39:1 on dark panel                */
+    --max-blue: #6f9dff;              /* 6.54:1 on dark panel                 */
+  }
+}
+
+/* --- 2. Stage: layered pattern field (decoration, never a text plate) ----- */
+.max-stage {
+  position: relative;
+  min-height: 100svh;
+  padding: clamp(2rem, 6vh, 4rem) clamp(1rem, 4vw, 3rem);
+  color: var(--max-ink);
+  background:
+    /* dot grid, pink on paper */
+    radial-gradient(rgb(212 20 90 / 0.10) 1.5px, transparent 1.5px) 0 0 / 22px 22px,
+    /* candy stripes, blue on paper */
+    repeating-linear-gradient(-45deg, rgb(58 134 255 / 0.06) 0 14px, transparent 14px 34px),
+    var(--max-paper);
+}
+@media (prefers-color-scheme: dark) {
+  .max-stage {
+    background:
+      radial-gradient(rgb(255 92 157 / 0.12) 1.5px, transparent 1.5px) 0 0 / 22px 22px,
+      repeating-linear-gradient(-45deg, rgb(111 157 255 / 0.07) 0 14px, transparent 14px 34px),
+      var(--max-paper);
+  }
+}
+
+.max-wrap { max-width: 1080px; margin-inline: auto; }
+
+/* --- 3. Display type: the maximalist voice ----------------------------------
+   Oversized serif, uppercase, hard clash shadows. The SHADOWS are part of
+   the composition; the glyphs themselves stay ink-on-paper (15.51:1).   */
+.max-display {
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: -0.01em;
+  line-height: 0.95;
+  font-size: clamp(2.6rem, 9vw, 5.6rem);
+  margin: 0;
+  text-shadow: 5px 5px 0 rgb(255 190 11 / 0.9), 10px 10px 0 rgb(58 134 255 / 0.55);
+}
+.max-lede { font-size: 1.05rem; line-height: 1.65; max-width: 58ch; margin: 1.2rem 0 0; }
+
+/* --- 4. Plates: every string lives on a measured plate --------------------- */
+.max-plate {
+  background: var(--max-paper);
+  color: var(--max-ink);
+  border: var(--max-border) solid var(--max-ink);
+  border-radius: var(--max-radius);
+  padding: 1.6rem;
+  box-shadow: var(--max-shadow-b);
+}
+.max-plate--pink   { background: var(--max-pink);   color: var(--max-paper); }  /* cream 4.66:1 light / stage 6.43:1 dark */
+.max-plate--yellow { background: var(--max-yellow); color: var(--max-on-yellow); }  /* 10.38:1 both themes        */
+.max-plate--blue   { background: var(--max-blue);   color: var(--max-on-blue);  }  /* ink 4.96:1 light / 6.53:1 dark — NEVER white */
+
+/* the press: hover leans in, active collapses shadow into travel
+   (stylekit interaction contract: +2/+2 hover, +4/+4 active, shadow none) */
+.max-plate--press { transition: transform 150ms ease, box-shadow 150ms ease; }
+.max-plate--press:hover  { transform: translate(2px, 2px); box-shadow: var(--max-shadow-hover); }
+.max-plate--press:active { transform: var(--max-press); box-shadow: none; }
+
+/* --- 5. Stickers: rotated badges, the maximalist punctuation --------------- */
+.max-sticker {
+  display: inline-block;
+  transform: rotate(var(--max-rot, -6deg));
+  border: var(--max-border) solid var(--max-ink);
+  border-radius: 999px;
+  background: var(--max-yellow);
+  color: var(--max-on-yellow);        /* ink on yellow 10.38:1 — NOT var(--max-ink),
+                                         which becomes cream in dark (1.49:1 bug) */
+  padding: 0.4rem 1.1rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  box-shadow: 4px 4px 0 var(--max-pink);
+  transition: transform 150ms ease;
+}
+.max-sticker:hover { transform: rotate(calc(var(--max-rot, -6deg) * -0.6)); }
+
+/* --- 6. The marquee: maximalism's signature, and its 2.2.2 duty -------------
+   Seam trick: two IDENTICAL sets (gap included) on a max-content track,
+   translated exactly -50% — the loop resets invisibly. The duplicate set
+   is aria-hidden (else screen readers read the list twice).             */
+.max-marquee__viewport {
+  overflow: hidden;
+  border-block: var(--max-border) solid var(--max-ink);
+  /* edge fade so items travel in/out instead of being sliced.
+     -webkit- prefix STILL required for Safari (builds won't add it).     */
+  mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+}
+.max-marquee__track {
+  display: flex;
+  gap: 2.5rem;                        /* track gap MUST equal set gap          */
+  width: max-content;                 /* without it, -50% is not one copy      */
+  padding: 0.8rem 0;
+  animation: max-marquee var(--max-marquee-speed) linear infinite;
+}
+.max-marquee__set {
+  display: flex;
+  gap: 2.5rem;
+  margin: 0; padding: 0; list-style: none;
+  font-family: Georgia, serif;
+  font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+@keyframes max-marquee { to { transform: translateX(-50%); } }
+
+/* pause: hover + focus-within are conveniences; the BUTTON is the law  */
+.max-marquee__viewport:hover .max-marquee__track,
+.max-marquee__viewport:focus-within .max-marquee__track,
+.max-marquee.is-paused .max-marquee__track {
+  animation-play-state: paused;       /* play-state, NOT `animation: none`
+                                         (none restarts the loop from zero)  */
+}
+
+/* --- 7. Buttons + focus ----------------------------------------------------- */
+.max-btn {
+  display: inline-block;
+  border: var(--max-border) solid var(--max-ink);
+  border-radius: var(--max-radius);
+  background: var(--max-yellow);
+  color: var(--max-on-yellow);        /* survives the dark token swap */
+  font: inherit; font-weight: 800;
+  padding: 0.7rem 1.5rem;
+  min-height: 44px;
+  box-shadow: var(--max-shadow-a);
+  transition: transform 150ms ease, box-shadow 150ms ease;
+}
+.max-btn:hover  { transform: translate(2px, 2px); box-shadow: 3px 3px 0 var(--max-pink); }
+.max-btn:active { transform: var(--max-press); box-shadow: none; }
+
+/* focus must survive ANY clashing backdrop: ink ring + paper halo.
+   Measured both ways: ink-vs-yellow 10.38:1, white-vs-ink 17.26:1.      */
+.max-stage :is(a, button):focus-visible,
+.max-plate :is(a, button):focus-visible {
+  outline: 3px solid var(--max-ink);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 6px var(--max-paper);
+}
+
+/* --- 8. Escape hatches -------------------------------------------------------
+   Reduced motion is a CUT, not a slowdown: a slower marquee is still a
+   marquee. The track becomes a wrapped static row; the aria-hidden
+   duplicate (visible-only) is hidden — the attribute targets it.       */
+@media (prefers-reduced-motion: reduce) {
+  .max-marquee__track { animation: none; flex-wrap: wrap; width: 100%; }
+  .max-marquee__set[aria-hidden="true"] { display: none; }
+  .max-marquee__viewport { mask-image: none; -webkit-mask-image: none; }
+  .max-plate--press, .max-sticker, .max-btn { transition: none; }
+  .max-plate--press:hover, .max-btn:hover { transform: none; }
+  .max-display { text-shadow: none; }
+}
+
+@media (prefers-contrast: more) {
+  .max-stage { background: var(--max-paper); }        /* patterns off         */
+  .max-plate, .max-sticker, .max-btn { border-width: 4px; }
+  .max-display { text-shadow: none; }
+}
+
+@media (forced-colors: active) {
+  .max-stage { background: Canvas; }
+  .max-plate, .max-sticker, .max-btn {
+    background: Canvas; color: CanvasText;
+    border: 3px solid CanvasText; box-shadow: none;
+  }
+  .max-stage :is(a, button):focus-visible { outline: 3px solid Highlight; box-shadow: none; }
+}
+
+/* --- 9. Responsive: density budgets down, plates stack --------------------- */
+@media (max-width: 760px) {
+  .max-display { text-shadow: 3px 3px 0 rgb(255 190 11 / 0.9), 6px 6px 0 rgb(58 134 255 / 0.55); }
+  .max-plate { padding: 1.2rem; box-shadow: var(--max-shadow-a); }
+  .max-marquee__track, .max-marquee__set { gap: 1.6rem; }
+}

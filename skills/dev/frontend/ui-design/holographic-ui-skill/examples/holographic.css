@@ -1,0 +1,323 @@
+/* ============================================================================
+   holographic.css — Skill #15: Holographic / Iridescent UI
+   Spectrum surfaces that shift with angle and pointer, like foil on a sticker.
+
+   Three measured laws this file encodes:
+   1. THE SCRIM PATCH: foil is the brightest surface in the whole series
+      (peak stop #9dffb0, lum 0.818). Canon panel alpha 0.55 → muted body
+      text 2.29:1 FAIL; aurora's 0.70 patch → 3.84:1 STILL FAILS. It takes
+      alpha 0.78 → muted 5.10:1, white 10.48:1. Panel alpha must scale with
+      the luminance underneath.
+   2. THE GLARE LAW: the pointer glare brightens everything under it — over
+      a 0.78 panel at the worst foil stop it drops muted text to 3.22:1.
+      Text plates therefore sit ABOVE the glare layer (z-order, not alpha).
+   3. WHITE NEVER TOUCHES RAW FOIL: white on any foil stop = 1.21–2.66:1.
+      Dark ink on foil = 7.46–16.42:1. Text on foil is ink-on-foil or on a
+      plate — never white-on-foil.
+   ========================================================================== */
+
+/* --- 1. Tokens: dark stage + spectrum (every value contrast-measured) ------ */
+:root {
+  /* Stage & text — measured against the near-black space stage */
+  --holo-stage: #06030c;        /* corpus rainbow-text stage */
+  --holo-ink: #f4f5fa;          /* 18.80:1 on stage */
+  --holo-muted: #a7acc9;        /* 9.15:1 on stage */
+  --holo-focus: #67e8f9;        /* 14.12:1 focus ring */
+  --holo-action: #7c3aed;       /* white-on 5.70:1, stage boundary 3.59:1 */
+
+  /* Foil spectrum — css-gradient.com's holographic-foil canon, 5 stops */
+  --foil-1: #ff61d2;            /* 7.69:1 boundary on stage */
+  --foil-2: #fe9090;            /* 9.36:1 */
+  --foil-3: #ffd076;            /* 14.17:1 — lum 0.677 */
+  --foil-4: #9dffb0;            /* 16.92:1 — lum 0.818, series' brightest */
+  --foil-5: #67cfff;            /* 11.64:1 */
+
+  /* Chromatic text palette — corpus CHROMATIC_PALETTE, all ≥ 4.5:1 */
+  --chroma-1: #60a5fa;          /* 8.05:1 */
+  --chroma-2: #22d3ee;          /* 11.33:1 */
+  --chroma-3: #f472b6;          /* 7.73:1 */
+  --chroma-4: #fb7185;          /* 7.60:1 */
+  --chroma-5: #fbbf24;          /* 12.26:1 */
+
+  /* THE MEASURED PATCH (law 1) — see header comment */
+  --holo-panel: rgba(10, 8, 16, 0.78);
+  --holo-border: rgba(255, 255, 255, 0.16);
+  --holo-glare: rgba(255, 255, 255, 0.15);   /* corpus glare strength */
+
+  --holo-spin: 46s;             /* foil rotation — weather, not strobe */
+  --holo-sheen: 7s;             /* sheen sweep period, ≪ 3 flashes/sec */
+  --holo-slide: 9s;             /* headline gradient slide */
+  --holo-tilt-max: 14deg;       /* full pointer swing, center → edge */
+}
+
+/* --- 2. Pearl mode: iridescence over light is a whisper, not a shout ------- */
+/*    Measured: 14% foil wash over #eef0f6 keeps ink 13.92–15.61:1 on every
+      stop — dark mode is where the scrim math bites, light mode is free. */
+@media (prefers-color-scheme: light) {
+  :root {
+    --holo-stage: #eef0f6;      /* ink 15.83:1 */
+    --holo-ink: #14161f;
+    --holo-muted: #4d5366;      /* 6.71:1 */
+    --holo-focus: #8a5a00;      /* 5.20:1 */
+    --holo-action: #6d28d9;     /* white-on 7.10:1 */
+    --holo-panel: rgba(255, 255, 255, 0.78);  /* ink 17.47 / muted 7.41 over wash */
+    --holo-border: rgba(20, 22, 31, 0.14);
+    --holo-glare: rgba(255, 255, 255, 0.30);
+  }
+}
+
+/* --- 3. The stage: near-black space for the spectrum to live in ------------ */
+.hol {
+  position: relative;
+  background:
+    radial-gradient(120% 90% at 50% -20%, rgba(124, 58, 237, 0.20), transparent 60%),
+    var(--holo-stage);
+  color: var(--holo-ink);
+  overflow: hidden;
+}
+
+/* --- 4. The foil: crisp clustered conic bands — banding IS the cue --------- */
+/*    A real foil sticker is NOT a smooth rainbow: it has plateaus and jumps.
+      Dead stops (two identical neighbours) fake that banding in pure CSS.
+      The conic starts at 315deg per the holographic-foil canon. */
+.hol__foil {
+  position: absolute;
+  inset: -45%;                       /* oversize so rotation never shows a corner */
+  background: conic-gradient(
+    from 315deg at 50% 50%,
+    var(--foil-1) 0deg 34deg,
+    var(--foil-2) 52deg 84deg,
+    var(--foil-3) 102deg 138deg,
+    var(--foil-4) 156deg 196deg,
+    var(--foil-5) 214deg 246deg,
+    var(--foil-1) 264deg 300deg,
+    var(--foil-2) 318deg 360deg
+  );
+  filter: saturate(0.9) brightness(1.02);   /* tame the neon a touch */
+  animation: hol-spin var(--holo-spin) linear infinite;
+  will-change: transform;
+}
+@keyframes hol-spin { to { transform: rotate(1turn); } }
+
+.hol__foil--veiled { opacity: 0.45; }      /* hero backdrop duty */
+
+/* --- 5. The sheen: one narrow specular band, transform-only ---------------- */
+/*    Stage-sized layers never animate background-position (series law).
+      The sheen is a skewed stripe that physically slides across. */
+.hol__sheen {
+  position: absolute;
+  top: -20%; bottom: -20%; left: -60%; width: 40%;
+  background: linear-gradient(
+    105deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.10) 35%,
+    rgba(255, 255, 255, 0.26) 50%,
+    rgba(255, 255, 255, 0.10) 65%,
+    transparent 100%
+  );
+  transform: translateX(-130%) skewX(-18deg);
+  animation: hol-sheen var(--holo-sheen) cubic-bezier(0.45, 0, 0.3, 1) infinite;
+  pointer-events: none;
+}
+@keyframes hol-sheen {
+  to { transform: translateX(480%) skewX(-18deg); }
+}
+
+/* --- 6. Grain: one feTurbulence tile at 5% — foil-print texture ------------ */
+.hol__grain {
+  position: absolute;
+  inset: 0;
+  opacity: 0.05;
+  mix-blend-mode: overlay;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* --- 7. Pointer tilt + glare (decorative; JS sets the custom properties) --- */
+.hol__tilt {
+  position: relative;
+  transform: perspective(1000px)
+    rotateX(var(--holo-rx, 0deg)) rotateY(var(--holo-ry, 0deg));
+  transform-style: preserve-3d;
+  transition: transform 0.65s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+.hol__tilt.is-live {
+  transition: transform 0.07s linear;   /* snappy while the pointer drives */
+}
+
+/*    THE GLARE LAW (law 2): glare is z-index 1; plates are z-index 3 and sit
+      ABOVE it. A glare sweeping under a plate re-measures the plate's worst
+      spot — measured muted 3.22:1 over the 0.78 panel at the worst stop. */
+.hol__glare {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: radial-gradient(
+    circle at var(--holo-gx, 50%) var(--holo-gy, 50%),
+    var(--holo-glare), transparent 55%
+  );
+}
+
+/* --- 8. Panels & plates: where text lives --------------------------------- */
+/*    Panel = static surface → backdrop-filter is fine.
+      Plate = sits on a TRANSFORMING card → scrim only. backdrop-filter on a
+      transformed parent re-rasterizes every frame; the series law forbids it. */
+.hol__panel {
+  position: relative;
+  z-index: 3;
+  background: var(--holo-panel);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  border: 1px solid var(--holo-border);
+  border-radius: 22px;
+  padding: 40px 44px;
+}
+.hol__plate {
+  position: absolute;
+  z-index: 3;                        /* above the glare — law 2 */
+  left: 12px; right: 12px; bottom: 12px;
+  background: var(--holo-panel);     /* no backdrop-filter here, ever */
+  border: 1px solid var(--holo-border);
+  border-radius: 12px;
+  padding: 14px 16px;
+}
+.hol__panel p { color: var(--holo-muted); line-height: 1.65; max-width: 60ch; }
+
+/* --- 9. Chromatic headline: clip:text over the corpus palette -------------- */
+/*    Fallback-first: without @supports the transparent fill would render
+      invisible text (the classic Firefox gotcha). All five stops pass
+      4.5:1 on the dark stage, so any pinned frame is readable. */
+.hol__headline {
+  color: var(--holo-ink);
+  font-size: clamp(2.6rem, 6vw, 4.2rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.06;
+  margin: 0 0 18px;
+}
+@supports ((background-clip: text) or (-webkit-background-clip: text)) {
+  .hol__headline {
+    background-image: linear-gradient(
+      90deg,
+      var(--chroma-1) 0%, var(--chroma-2) 18%, var(--chroma-3) 36%,
+      var(--chroma-4) 55%, var(--chroma-5) 74%, var(--chroma-1) 100%
+    );
+    background-size: 250% 100%;        /* tile = slide distance → seamless loop */
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+  }
+  .hol.is-drifting .hol__headline {
+    animation: hol-slide var(--holo-slide) linear infinite;
+  }
+}
+@keyframes hol-slide {
+  from { background-position: 0% 50%; }
+  to   { background-position: 250% 50%; }
+}
+
+/* --- 10. Shimmer text: one moving highlight band over muted copy ----------- */
+.hol__shimmer {
+  background-image: linear-gradient(
+    110deg, transparent 30%, var(--holo-ink) 50%, transparent 70%
+  );
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+}
+.hol.is-drifting .hol__shimmer {
+  animation: hol-slide calc(var(--holo-slide) * 0.5) linear infinite;
+}
+
+/* --- 11. Controls ---------------------------------------------------------- */
+.hol__btn {
+  display: inline-block;
+  background: var(--holo-action);
+  color: #ffffff;
+  font-weight: 600;
+  font-size: 1rem;
+  border: 0;
+  border-radius: 999px;
+  padding: 13px 26px;
+  cursor: pointer;
+}
+.hol__btn:hover { filter: brightness(1.14); }
+.hol__btn--ghost {
+  background: transparent;
+  color: var(--holo-ink);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+}
+.hol :is(a, button):focus-visible {
+  outline: 3px solid var(--holo-focus);
+  outline-offset: 2px;
+}
+.hol__field { display: grid; gap: 7px; }
+.hol__field label { font-size: 0.9rem; color: var(--holo-muted); }
+.hol__field input {
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--holo-ink);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 10px;
+  padding: 12px 14px;
+  font-size: 1rem;
+}
+.hol__field input:focus-visible {
+  outline: 3px solid var(--holo-focus);
+  outline-offset: 1px;
+}
+
+/* --- 12. The pause law: one toggle kills every ambient motion -------------- */
+.hol.is-paused .hol__foil,
+.hol.is-paused .hol__sheen,
+.hol.is-paused .hol__headline,
+.hol.is-paused .hol__shimmer {
+  animation-play-state: paused;
+}
+
+/* --- 13. Escape hatches ---------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  .hol__foil, .hol__sheen, .hol__headline, .hol__shimmer {
+    animation: none !important;
+  }
+  .hol__foil { transform: rotate(0deg); }
+  .hol__headline { background-position: 55% 50%; }   /* canon pinned frame */
+  .hol__tilt { transform: none !important; transition: none; }
+  .hol__glare { display: none; }
+}
+@media (prefers-contrast: more) {
+  .hol__foil, .hol__sheen, .hol__glare, .hol__grain { display: none; }
+  .hol { background: var(--holo-stage); }
+  .hol__panel {
+    background: #0a0810;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    border-color: rgba(255, 255, 255, 0.55);
+  }
+  .hol__headline {
+    background-image: none;
+    -webkit-text-fill-color: currentColor;
+    color: var(--holo-ink);
+  }
+}
+@media (forced-colors: active) {
+  .hol__foil, .hol__sheen, .hol__glare, .hol__grain { display: none; }
+  .hol__panel, .hol__plate {
+    background: Canvas;
+    border: 1px solid CanvasText;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .hol__headline { background-image: none; color: CanvasText; }
+}
+
+/* --- 14. Small-viewpoint budget: one foil, veiled, no tilt ----------------- */
+@media (max-width: 640px) {
+  .hol__foil { inset: -20%; }
+  .hol__foil:not(.hol__foil--veiled) { opacity: 0.7; }
+  .hol__tilt { transform: none !important; }   /* JS also skips coarse pointers */
+  .hol__panel { padding: 28px 22px; }
+}

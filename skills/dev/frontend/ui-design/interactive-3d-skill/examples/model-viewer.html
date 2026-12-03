@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Model tier — glb / fbx viewer (interactive 3D skill)</title>
+<!-- Model tier demo: needs three.js (peer dependency). Offline / no-CDN you
+     get the poster fallback — which is exactly what production ships for
+     no-WebGL, load errors, and crawlers. Serve over http for ES modules
+     (python3 -m http.server / npx serve); file:// blocks module scripts. -->
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+    "fflate": "https://cdn.jsdelivr.net/npm/fflate@0.8.2/esm/browser.js"
+  }
+}
+</script>
+<style>
+  /* Condensed tokens from interactive-3d.css (dark space room). */
+  :root {
+    --i3d-room: #0b0f16; --i3d-room-lo: #070a0f; --i3d-panel: #131a24;
+    --i3d-ink: #f2f4f8; --i3d-muted: #aeb9c9; --i3d-caption: #8296ad;
+    --i3d-accent: #7dd3fc; --i3d-link: #5ec8f7; --i3d-glow: 0 246 255;
+    --i3d-action: #22d3ee; --i3d-action-ink: #06202c; --i3d-focus: #8fdcff;
+    --i3d-line: rgba(125,211,252,0.16); --i3d-radius: 18px;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, 'Segoe UI', sans-serif; line-height: 1.55;
+    color: var(--i3d-ink); background:
+      radial-gradient(52% 38% at 76% 6%, rgba(var(--i3d-glow), 0.10), transparent 70%),
+      linear-gradient(180deg, #131a24 0%, var(--i3d-room) 46%, var(--i3d-room-lo) 100%);
+    min-height: 100vh; }
+  .wrap { max-width: 900px; margin: 0 auto; padding: 52px 24px 72px; }
+  .hud { font: 600 0.72rem/1 system-ui, sans-serif; letter-spacing: 0.16em;
+    text-transform: uppercase; color: var(--i3d-caption); }
+  .hud--accent { color: var(--i3d-accent); }
+  .card { background: var(--i3d-panel); border: 1px solid var(--i3d-line);
+    border-radius: var(--i3d-radius); padding: 22px 24px;
+    box-shadow: 0 18px 50px rgba(0,0,0,0.35), 0 0 40px rgba(var(--i3d-glow), 0.08); }
+  h1 { margin: 10px 0 8px; font-size: clamp(1.7rem, 4vw, 2.4rem); font-weight: 800; }
+  .lead { color: var(--i3d-muted); margin: 0 0 18px; }
+  .row { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; font: 650 0.9rem/1 system-ui;
+    padding: 11px 18px; border: 1px solid var(--i3d-line); border-radius: 12px;
+    background: transparent; color: var(--i3d-accent); cursor: pointer; }
+  .btn[aria-pressed="true"] { box-shadow: inset 0 0 0 2px currentColor; }
+  :is(a, button):focus-visible { outline: 3px solid var(--i3d-focus); outline-offset: 2px; }
+  a { color: var(--i3d-link); }
+  /* The viewer: wrapper carries role="img" + label; canvas inside is decorative. */
+  #viewer { position: relative; aspect-ratio: 16/10; border: 1px solid var(--i3d-line);
+    border-radius: var(--i3d-radius); overflow: hidden; background: var(--i3d-room-lo);
+    cursor: grab; touch-action: pan-y; margin: 18px 0 0; }
+  #viewer:active { cursor: grabbing; }
+  #viewer canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  #viewer img { position: absolute; inset: 0; }
+  #viewer .state { position: absolute; left: 14px; bottom: 12px; z-index: 2;
+    background: rgba(7,10,15,0.72); border: 1px solid var(--i3d-line);
+    border-radius: 10px; padding: 6px 10px; font-size: 0.78rem; color: var(--i3d-muted); }
+  table { width: 100%; border-collapse: collapse; font-size: 0.9rem; margin-top: 8px; }
+  th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--i3d-line);
+    color: var(--i3d-muted); vertical-align: top; }
+  th { color: var(--i3d-ink); }
+  td b { color: var(--i3d-ink); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="hud hud--accent">Skill 21 · Model tier</p>
+  <h1>Real 3D objects: .glb &amp; .fbx</h1>
+  <p class="lead">This page lazy-loads <b>three.js</b> (peer dependency, import map above),
+    then streams <code>assets/sample-cube.glb</code> through <code>GLTFLoader</code>.
+    <code>.fbx</code> files take the same path via <code>FBXLoader</code> (+ the
+    <code>fflate</code> mapping). Drag to orbit — the model is fit-normalized and
+    centered for you.</p>
+
+  <div id="viewer" aria-label="Sample 3D cube — drag to orbit">
+    <p class="state" aria-live="polite" id="state">loading three.js…</p>
+  </div>
+
+  <div class="row" style="margin-top: 16px">
+    <button class="btn" type="button" id="spin-toggle" aria-pressed="true">Auto-spin: on</button>
+    <button class="btn" type="button" id="reload">Re-mount scene</button>
+    <span class="hud">engine: <code>interactive-3d-models.js</code></span>
+  </div>
+
+  <div class="card" style="margin-top: 34px">
+    <p class="hud hud--accent">Format decision</p>
+    <table>
+      <tr><th></th><th><b>.glb / .gltf — default</b></th><th><b>.fbx — legacy only</b></th></tr>
+      <tr><td><b>Loader</b></td><td>GLTFLoader</td>
+        <td>FBXLoader (+ <code>fflate</code> dependency)</td></tr>
+      <tr><td><b>Standard</b></td><td>Khronos glTF 2.0 — PBR materials, Y-up, meters,
+        single binary container</td>
+        <td>DCC interchange — Lambert/Phong only, cm-scale, axis quirks by exporter</td></tr>
+      <tr><td><b>Compression</b></td><td>Draco mesh + KTX2 textures (opt-in
+        <code>DRACOLoader</code>)</td><td>internal zlib via fflate; no modern texture path</td></tr>
+      <tr><td><b>Ship when</b></td><td>always, unless source-locked</td>
+        <td>Mixamo / legacy pipelines — convert to glb for production when you can</td></tr>
+    </table>
+    <p class="hud" style="margin-top: 12px">Offline preview note: with no network the
+      import fails and the poster fallback renders — the same graceful path production
+      ships for no-WebGL, 404s, and crawlers. Serve this folder over http and the cube
+      loads with drag-orbit, inertia, and DPR-capped rendering.</p>
+  </div>
+</div>
+
+<script type="module">
+  /* Model-tier driver: createModelScene from the skill's optional module. */
+  import { createModelScene } from './interactive-3d-models.js';
+
+  const POSTER = 'data:image/svg+xml,' + encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400">
+      <rect width="640" height="400" fill="#070a0f"/>
+      <g fill="none" stroke="#7dd3fc" stroke-width="2.5" opacity="0.9">
+        <polygon points="320,96 456,168 320,240 184,168" fill="rgba(125,211,252,0.14)"/>
+        <polygon points="184,168 320,240 320,352 184,280" fill="rgba(125,211,252,0.08)"/>
+        <polygon points="456,168 320,240 320,352 456,280" fill="rgba(125,211,252,0.2)"/>
+      </g>
+      <text x="320" y="52" fill="#aeb9c9" font-family="system-ui" font-size="19"
+        text-anchor="middle">poster fallback — no WebGL / offline</text>
+    </svg>`);
+
+  const state = document.getElementById('state');
+  const viewer = document.getElementById('viewer');
+  let scene = null;
+
+  function mount() {
+    if (scene) scene.destroy();
+    state.textContent = 'loading three.js…';
+    scene = createModelScene(viewer, {
+      url: './assets/sample-cube.glb',
+      label: 'Sample 3D cube — drag to orbit',
+      poster: POSTER,
+      spin: true,
+      fit: 2.2,
+    });
+  }
+  mount();
+
+  viewer.addEventListener('i3d:model-progress', (e) => {
+    state.textContent = 'model: ' + (e.detail.pct ? e.detail.pct + '%' : Math.round(e.detail.loaded / 1024) + ' KB');
+  });
+  viewer.addEventListener('i3d:model-ready', () => {
+    state.textContent = 'ready — drag to orbit';
+    console.log('[model-tier] glb loaded, fit-normalized, DPR ≤ 2');
+  });
+  viewer.addEventListener('i3d:model-error', (e) => {
+    state.textContent = 'fallback — ' + e.detail.reason;
+    console.log('[model-tier] poster fallback:', e.detail.reason);
+  });
+
+  const spinBtn = document.getElementById('spin-toggle');
+  spinBtn.addEventListener('click', () => {
+    const on = !scene.spinning;
+    scene.setSpin(on);
+    spinBtn.setAttribute('aria-pressed', String(on));
+    spinBtn.textContent = 'Auto-spin: ' + (on ? 'on' : 'off');
+  });
+  document.getElementById('reload').addEventListener('click', mount);
+</script>
+</body>
+</html>

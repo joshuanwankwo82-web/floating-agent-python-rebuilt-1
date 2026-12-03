@@ -1,0 +1,307 @@
+/* ============================================================================
+   progressive-blur.css — Skill #19: Progressive Blur UI
+   Variable-blur edges: content dissolves as it approaches a sticky bar —
+   a stack of masked backdrop-filter layers, strongest at the bar.
+
+   Five measured laws this file encodes:
+   1. THE BAND LAW: a real ramp needs the BANDED STACK — 7 layers, radii
+      48→32→16→8→4→2→1px, each confined to one 12.5% band with a one-band
+      fade on each side. A single large blur with one gradient mask is NOT
+      progressive blur — the banded stack is what makes the falloff natural.
+      Radii double downward (perceptual linearity), the mask bands OVERLAP
+      by one fade so no seam shows.
+   2. THE COST LAW: every layer is a backdrop-filter surface — the canon
+      caps glass at 3–4 layers per viewport and forbids ANIMATING blur
+      radius (full re-composite per frame ≈ 30fps on phones). The band is
+      therefore SMALL (96px), STATIC, and the only glass in its viewport
+      edge. Fade entry with opacity, never with blur. Off-screen edge =
+      display:none band (scroll-gated by the JS port).
+   3. THE TINT LAW (measured): the tint layer — not the blur — carries text
+      contrast at the strong end. Light mode: white tint α 0.55 → header ink
+      ≥ 17.01:1 over the palest content. Dark mode: the canon's "swap the
+      rgb" trap — paper tint 0.55 over dark content composites to mid-gray
+      and ink FAILS at 3.30:1; the dark tint is BLACK at α 0.66 → ink
+      6.48:1 over the palest content. The alpha is re-swept per scheme.
+   4. THE MODE LAW: three modes — `auto` renders the stack and drops it under
+      prefers-reduced-transparency: reduce OR missing backdrop-filter,
+      DOUBLING the gradient tint (capped at 1) so text keeps its contrast
+      without the blur; `blur` always renders; `gradient` never does (the
+      cheap mode for long lists / low-end devices).
+   5. THE TABLECLOTH LAW: the band is a tablecloth, not a plate — it is
+      pointer-events:none, aria-hidden, and NO content ever lives inside it.
+      Sticky bars anchor their text to the STRONG (most-opaque) end of the
+      band; the transparent-fade end dissolves into untouched content.
+      An ancestor with backdrop-filter becomes the containing block for
+      fixed descendants — bars that must pin to the viewport portal OUT of
+      the band's ancestor (corpus bottom-sheet gotcha).
+   ========================================================================== */
+
+/* --- 1. Tokens: every pair measured ----------------------------------------- */
+:root {
+  --pb-stage: #f2f2f7;          /* iOS-class light ground */
+  --pb-ink: #1c1c1e;            /* 15.25:1 on stage */
+  --pb-muted: #55555f;          /* 6.60:1 */
+  --pb-caption: #6e6e78;        /* 4.52:1 */
+  --pb-action: #0062cc;         /* white-on 5.80:1 — THE PATCH: iOS #007aff is 4.02 and fails AA */
+  --pb-tint: 255, 255, 255;     /* band tint rgb (light) */
+  --pb-tint-a: 0.55;            /* → header ink ≥ 17.01:1 over palest content */
+  --pb-band-h: 96px;
+  --pb-max-blur: 48px;
+  --pb-line: rgba(28, 28, 30, 0.14);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --pb-stage: #0b0b10;
+    --pb-ink: #f2f2f7;          /* 17.60:1 */
+    --pb-muted: #a0a0ab;        /* 7.58:1 */
+    --pb-caption: #8a8a94;
+    --pb-action: #6aa9ff;       /* 8.16:1 on stage; ink-on n/a — dark fill, light text */
+    --pb-tint: 0, 0, 0;         /* black, NOT the swapped paper rgb */
+    --pb-tint-a: 0.66;          /* → header ink 6.48:1 over palest content */
+    --pb-line: rgba(242, 242, 247, 0.16);
+  }
+}
+
+/* --- 2. Stage, sticky bars, feed -------------------------------------------- */
+.pb {
+  background: var(--pb-stage);
+  color: var(--pb-ink);
+  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  line-height: 1.5;
+}
+.pb-shell {                       /* the scroll container: position context for bands */
+  position: relative;
+  max-width: 640px;
+  margin: 0 auto;
+  min-height: 100vh;
+}
+.pb-bar {
+  position: sticky;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 20px;
+  background: transparent;        /* the band below carries the contrast */
+}
+.pb-bar--top { top: 0; }
+.pb-bar--bottom { bottom: 0; }
+.pb-bar h1 { font-size: 1.3rem; font-weight: 800; margin: 0; }
+.pb-bar p { margin: 0; font-size: 0.78rem; color: var(--pb-muted); }
+.pb-feed { padding: 0 20px 24px; display: grid; gap: 14px; }
+.pb-card {
+  border-radius: 16px;
+  padding: 18px 20px;
+  background: #ffffff;
+  border: 1px solid var(--pb-line);
+}
+.pb-card--orange { background: #ff9f0a; }   /* ink-on 8.28:1 */
+.pb-card--yellow { background: #ffd60a; }   /* ink-on 12.05:1 */
+.pb-card--blue   { background: #0a84ff; }   /* ink-on 4.66:1 — large/bold text only */
+.pb-card--indigo { background: #5e5ce6; }   /* ink-on 3.36:1 — large/bold text only */
+.pb-card h3 { margin: 0 0 6px; font-size: 1.05rem; font-weight: 700; }
+.pb-card p { margin: 0; font-size: 0.92rem; color: var(--pb-muted); }
+.pb-card--blue h3, .pb-card--indigo h3 { font-size: 1.5rem; font-weight: 800; }
+.pb-card--blue p, .pb-card--indigo p { color: rgba(28, 28, 30, 0.78); font-weight: 700; }
+
+/* --- 3. THE BAND: 7 masked layers + tint (authored canon; JS generates it) -- */
+.pb-band {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: var(--pb-band-h);
+  z-index: 2;
+  pointer-events: none;
+}
+.pb-band--top { top: 0; }
+.pb-band--bottom { bottom: 0; }
+.pb-band__layer {
+  position: absolute;
+  inset: 0;
+  -webkit-backdrop-filter: blur(1px);
+  backdrop-filter: blur(1px);
+}
+/* Layer i: opaque core = one 12.5% band, fade = one band on each side.
+   TOP edge: strong (48px) at the TOP of the band. */
+.pb-band--top .pb-band__layer:nth-child(1) {
+  -webkit-backdrop-filter: blur(48px); backdrop-filter: blur(48px);
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 12.5%, transparent 25%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 12.5%, transparent 25%);
+}
+.pb-band--top .pb-band__layer:nth-child(2) {
+  -webkit-backdrop-filter: blur(32px); backdrop-filter: blur(32px);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 12.5%, #000 25%, transparent 37.5%);
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 12.5%, #000 25%, transparent 37.5%);
+}
+.pb-band--top .pb-band__layer:nth-child(3) {
+  -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 12.5%, #000 25%, #000 37.5%, transparent 50%);
+  mask-image: linear-gradient(to bottom, transparent 12.5%, #000 25%, #000 37.5%, transparent 50%);
+}
+.pb-band--top .pb-band__layer:nth-child(4) {
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 25%, #000 37.5%, #000 50%, transparent 62.5%);
+  mask-image: linear-gradient(to bottom, transparent 25%, #000 37.5%, #000 50%, transparent 62.5%);
+}
+.pb-band--top .pb-band__layer:nth-child(5) {
+  -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 37.5%, #000 50%, #000 62.5%, transparent 75%);
+  mask-image: linear-gradient(to bottom, transparent 37.5%, #000 50%, #000 62.5%, transparent 75%);
+}
+.pb-band--top .pb-band__layer:nth-child(6) {
+  -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 50%, #000 62.5%, #000 75%, transparent 87.5%);
+  mask-image: linear-gradient(to bottom, transparent 50%, #000 62.5%, #000 75%, transparent 87.5%);
+}
+.pb-band--top .pb-band__layer:nth-child(7) {
+  -webkit-backdrop-filter: blur(1px); backdrop-filter: blur(1px);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 62.5%, #000 75%, #000 87.5%, transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 62.5%, #000 75%, #000 87.5%, transparent 100%);
+}
+/* BOTTOM edge: same ramp, flipped. */
+.pb-band--bottom .pb-band__layer:nth-child(1) {
+  -webkit-backdrop-filter: blur(48px); backdrop-filter: blur(48px);
+  -webkit-mask-image: linear-gradient(to top, #000 0%, #000 12.5%, transparent 25%);
+  mask-image: linear-gradient(to top, #000 0%, #000 12.5%, transparent 25%);
+}
+.pb-band--bottom .pb-band__layer:nth-child(2) {
+  -webkit-backdrop-filter: blur(32px); backdrop-filter: blur(32px);
+  -webkit-mask-image: linear-gradient(to top, transparent 0%, #000 12.5%, #000 25%, transparent 37.5%);
+  mask-image: linear-gradient(to top, transparent 0%, #000 12.5%, #000 25%, transparent 37.5%);
+}
+.pb-band--bottom .pb-band__layer:nth-child(3) {
+  -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+  -webkit-mask-image: linear-gradient(to top, transparent 12.5%, #000 25%, #000 37.5%, transparent 50%);
+  mask-image: linear-gradient(to top, transparent 12.5%, #000 25%, #000 37.5%, transparent 50%);
+}
+.pb-band--bottom .pb-band__layer:nth-child(4) {
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  -webkit-mask-image: linear-gradient(to top, transparent 25%, #000 37.5%, #000 50%, transparent 62.5%);
+  mask-image: linear-gradient(to top, transparent 25%, #000 37.5%, #000 50%, transparent 62.5%);
+}
+.pb-band--bottom .pb-band__layer:nth-child(5) {
+  -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
+  -webkit-mask-image: linear-gradient(to top, transparent 37.5%, #000 50%, #000 62.5%, transparent 75%);
+  mask-image: linear-gradient(to top, transparent 37.5%, #000 50%, #000 62.5%, transparent 75%);
+}
+.pb-band--bottom .pb-band__layer:nth-child(6) {
+  -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px);
+  -webkit-mask-image: linear-gradient(to top, transparent 50%, #000 62.5%, #000 75%, transparent 87.5%);
+  mask-image: linear-gradient(to top, transparent 50%, #000 62.5%, #000 75%, transparent 87.5%);
+}
+.pb-band--bottom .pb-band__layer:nth-child(7) {
+  -webkit-backdrop-filter: blur(1px); backdrop-filter: blur(1px);
+  -webkit-mask-image: linear-gradient(to top, transparent 62.5%, #000 75%, #000 87.5%, transparent 100%);
+  mask-image: linear-gradient(to top, transparent 62.5%, #000 75%, #000 87.5%, transparent 100%);
+}
+
+/* THE TINT (z on top of the layers): the contrast carrier at the strong end.
+   Strong end = nearest the bar. */
+.pb-band__tint {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to bottom,
+    rgba(var(--pb-tint), var(--pb-tint-a)) 0%,
+    rgba(var(--pb-tint), calc(var(--pb-tint-a) * 0.45)) 50%,
+    rgba(var(--pb-tint), 0) 100%);
+}
+.pb-band--bottom .pb-band__tint {
+  background: linear-gradient(to top,
+    rgba(var(--pb-tint), var(--pb-tint-a)) 0%,
+    rgba(var(--pb-tint), calc(var(--pb-tint-a) * 0.45)) 50%,
+    rgba(var(--pb-tint), 0) 100%);
+}
+/* Hairline where the bar meets the band — structure that survives without glass. */
+.pb-band::after {
+  content: "";
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 1px;
+  background: var(--pb-line);
+}
+.pb-band--bottom::after { top: auto; bottom: 0; }
+
+/* --- 4. THE MODE LAW: gradient-only + reduced-transparency ------------------ */
+/*    No backdrop-filter support, reduced transparency, or explicit gradient
+      mode → the layers drop and the tint DOUBLES (capped at 1) so text
+      keeps its contrast without the blur (the lobehub canon). */
+.pb.is-gradient-only .pb-band__layer { display: none; }
+.pb.is-gradient-only .pb-band__tint {
+  background: linear-gradient(to bottom,
+    rgba(var(--pb-tint), 1) 0%,
+    rgba(var(--pb-tint), 0.5) 55%,
+    rgba(var(--pb-tint), 0) 100%);
+}
+.pb.is-gradient-only .pb-band--bottom .pb-band__tint {
+  background: linear-gradient(to top,
+    rgba(var(--pb-tint), 1) 0%,
+    rgba(var(--pb-tint), 0.5) 55%,
+    rgba(var(--pb-tint), 0) 100%);
+}
+@media (prefers-reduced-transparency: reduce) {
+  .pb:not(.pb-force-blur) .pb-band__layer { display: none; }
+  .pb:not(.pb-force-blur) .pb-band__tint {
+    background: linear-gradient(to bottom,
+      rgba(var(--pb-tint), 1) 0%,
+      rgba(var(--pb-tint), 0.5) 55%,
+      rgba(var(--pb-tint), 0) 100%);
+  }
+  .pb:not(.pb-force-blur) .pb-band--bottom .pb-band__tint {
+    background: linear-gradient(to top,
+      rgba(var(--pb-tint), 1) 0%,
+      rgba(var(--pb-tint), 0.5) 55%,
+      rgba(var(--pb-tint), 0) 100%);
+  }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .pb-band__layer { display: none; }
+  .pb-band__tint {
+    background: linear-gradient(to bottom,
+      rgba(var(--pb-tint), 1) 0%,
+      rgba(var(--pb-tint), 0.5) 55%,
+      rgba(var(--pb-tint), 0) 100%);
+  }
+}
+
+/* --- 5. Controls & focus ----------------------------------------------------- */
+.pb-btn {
+  display: inline-block;
+  background: var(--pb-action);
+  color: #ffffff;
+  font: 600 0.92rem/1.2 inherit;
+  font-family: inherit;
+  border: 0;
+  border-radius: 999px;
+  padding: 12px 20px;
+  cursor: pointer;
+}
+.pb-btn--ghost {
+  background: transparent;
+  color: var(--pb-action);
+  border: 1px solid var(--pb-action);
+}
+.pb :is(a, button, input):focus-visible {
+  outline: 3px solid var(--pb-action);
+  outline-offset: 2px;
+}
+.pb-btn[aria-pressed="true"] { box-shadow: inset 0 0 0 2px currentColor; }
+
+/* --- 6. Escapes & budgets ----------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  .pb * { transition: none !important; animation: none !important; }
+}
+@media (forced-colors: active) {
+  /* Blur is meaningless in forced colors — the band becomes a plain
+     gradient of Canvas plus its hairline; the stack drops. */
+  .pb-band__layer { display: none; }
+  .pb-band__tint { background: linear-gradient(to bottom, Canvas 0%, transparent 100%); }
+  .pb-band--bottom .pb-band__tint { background: linear-gradient(to top, Canvas 0%, transparent 100%); }
+  .pb-band::after { background: CanvasText; }
+  .pb-card { background: Canvas; border: 1px solid CanvasText; }
+}
+@media (max-width: 480px) {
+  :root { --pb-band-h: 72px; }
+  .pb-band__layer:nth-child(n+6) { display: none; }   /* 5-layer mobile budget */
+  .pb-feed { padding: 0 14px 20px; }
+}
